@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <limits>
 #include <random>
 #include <vector>
 
@@ -47,13 +48,21 @@ CsrMatrix<T> poisson_2d(Index grid_n) {
   if (grid_n < 1) {
     throw SparseError("poisson_2d: grid_n must be >= 1");
   }
-  const Index n = grid_n * grid_n;
+  const long long grid = static_cast<long long>(grid_n);
+  const long long n64 = grid * grid;
+  // 5-point stencil: nnz = 5*n - 4*grid_n. Both n and nnz must fit in Index.
+  const long long nnz64 = 5 * n64 - 4 * grid;
+  if (n64 > static_cast<long long>(std::numeric_limits<Index>::max()) ||
+      nnz64 > static_cast<long long>(std::numeric_limits<Index>::max())) {
+    throw SparseError("poisson_2d: grid_n is too large for 32-bit CSR dimensions");
+  }
+  const Index n = static_cast<Index>(n64);
   std::vector<Index> rows;
   std::vector<Index> cols;
   std::vector<T> values;
-  rows.reserve(static_cast<std::size_t>(5 * n));
-  cols.reserve(static_cast<std::size_t>(5 * n));
-  values.reserve(static_cast<std::size_t>(5 * n));
+  rows.reserve(static_cast<std::size_t>(nnz64));
+  cols.reserve(static_cast<std::size_t>(nnz64));
+  values.reserve(static_cast<std::size_t>(nnz64));
 
   auto add = [&](Index r, Index c, T v) {
     rows.push_back(r);

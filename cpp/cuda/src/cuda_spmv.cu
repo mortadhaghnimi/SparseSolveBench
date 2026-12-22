@@ -3,7 +3,8 @@
 #include "sparse/cpu_spmv.hpp"
 #include "sparse/exception.hpp"
 
-#include <algorithm>
+#include <cstdint>
+#include <limits>
 
 namespace sparse {
 namespace {
@@ -17,10 +18,13 @@ __global__ void spmv_thread_per_row_kernel(Index nrows, const Index* __restrict_
                                            const Index* __restrict__ col_indices,
                                            const T* __restrict__ values,
                                            const T* __restrict__ x, T* __restrict__ y) {
-  const Index row = static_cast<Index>(blockIdx.x * blockDim.x + threadIdx.x);
-  if (row >= nrows) {
+  const unsigned long long linear =
+      static_cast<unsigned long long>(blockIdx.x) * static_cast<unsigned long long>(blockDim.x) +
+      static_cast<unsigned long long>(threadIdx.x);
+  if (linear >= static_cast<unsigned long long>(nrows)) {
     return;
   }
+  const Index row = static_cast<Index>(linear);
   const Index start = row_offsets[row];
   const Index end = row_offsets[row + 1];
   T sum = T(0);
@@ -44,19 +48,25 @@ __global__ void spmv_warp_per_row_kernel(Index nrows, const Index* __restrict__ 
                                          const Index* __restrict__ col_indices,
                                          const T* __restrict__ values,
                                          const T* __restrict__ x, T* __restrict__ y) {
-  const int global_thread = static_cast<int>(blockIdx.x * blockDim.x + threadIdx.x);
-  const Index row = static_cast<Index>(global_thread / kWarpSize);
-  const int lane = threadIdx.x & (kWarpSize - 1);
+  const unsigned long long global_thread =
+      static_cast<unsigned long long>(blockIdx.x) * static_cast<unsigned long long>(blockDim.x) +
+      static_cast<unsigned long long>(threadIdx.x);
+  const unsigned long long row_u = global_thread / static_cast<unsigned long long>(kWarpSize);
+  const int lane = static_cast<int>(threadIdx.x & (kWarpSize - 1));
   // Warps are aligned to rows, so this exit is warp-uniform and safe for the
   // subsequent full-mask shuffle reduction.
-  if (row >= nrows) {
+  if (row_u >= static_cast<unsigned long long>(nrows)) {
     return;
   }
+  const Index row = static_cast<Index>(row_u);
 
   const Index start = row_offsets[row];
   const Index end = row_offsets[row + 1];
   T sum = T(0);
-  for (Index k = start + lane; k < end; k += kWarpSize) {
+  for (unsigned long long k = static_cast<unsigned long long>(start) +
+                              static_cast<unsigned long long>(lane);
+       k < static_cast<unsigned long long>(end);
+       k += static_cast<unsigned long long>(kWarpSize)) {
     sum += values[k] * x[col_indices[k]];
   }
   sum = warp_reduce_sum(sum);
@@ -65,11 +75,25 @@ __global__ void spmv_warp_per_row_kernel(Index nrows, const Index* __restrict__ 
   }
 }
 
-int grid_size(Index n, int block) {
-  if (n <= 0) {
+int grid_size(long long items, int block) {
+  if (items <= 0) {
     return 0;
   }
-  return static_cast<int>((static_cast<long long>(n) + block - 1) / block);
+  const long long blocks = (items + static_cast<long long>(block) - 1) / static_cast<long long>(block);
+  if (blocks > static_cast<long long>(std::numeric_limits<int>::max())) {
+    throw SparseError("CUDA grid dimension exceeds the 32-bit launch range");
+  }
+  return static_cast<int>(blocks);
+}
+
+void check_warp_launch_range(Index nrows) {
+  const long long threads_needed =
+      static_cast<long long>(nrows) * static_cast<long long>(kWarpSize);
+  // One warp owns one row, so the linear thread index is nrows * 32.
+  if (threads_needed < static_cast<long long>(nrows)) {
+    throw SparseError("warp-per-row launch overflows the thread index range");
+  }
+  (void)grid_size(static_cast<long long>(nrows), kWarpsPerBlock);
 }
 
 }  // namespace
@@ -94,8 +118,9 @@ void launch_spmv_warp_per_row(Index nrows, const Index* row_offsets,
   if (nrows == 0) {
     return;
   }
+  check_warp_launch_range(nrows);
   const int threads = kWarpsPerBlock * kWarpSize;
-  const int blocks = grid_size(nrows, kWarpsPerBlock);
+  const int blocks = grid_size(static_cast<long long>(nrows), kWarpsPerBlock);
   spmv_warp_per_row_kernel<T>
       <<<blocks, threads, 0, stream>>>(nrows, row_offsets, col_indices, values, x, y);
   SPARSE_CUDA_CHECK(cudaGetLastError());

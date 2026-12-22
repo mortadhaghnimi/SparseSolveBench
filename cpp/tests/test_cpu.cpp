@@ -188,6 +188,8 @@ void check_generators() {
   CHECK(poisson.ncols() == 16);
   CHECK(poisson.nnz() == 5 * 16 - 4 * 4);
   CHECK(poisson.columns_sorted());
+  EXPECT_THROW(sparse::poisson_2d<double>(46341));
+  EXPECT_THROW(sparse::poisson_2d<double>(30000));
 
   const auto a = sparse::random_csr<double>(20, 15, 0, 6, 99u);
   const auto b = sparse::random_csr<double>(20, 15, 0, 6, 99u);
@@ -198,6 +200,21 @@ void check_generators() {
   const auto band = sparse::rectangular_banded<double>(5, 9, 1);
   CHECK(band.nrows() == 5);
   CHECK(band.ncols() == 9);
+  sparse_test::pass();
+}
+
+void check_row_magnitude_relative_error() {
+  sparse_test::begin("row_magnitude_relative_error");
+  // y = x0 - x1 can cancel, so |reference| is not a useful relative scale.
+  sparse::CsrMatrix<double> matrix(1, 2, {0, 2}, {0, 1}, {1.0, -1.0});
+  const std::vector<double> x = {1.0, 1.0};
+  const std::vector<double> reference = sparse::cpu_spmv(matrix, x);
+  CHECK(reference[0] == 0.0);
+  const std::vector<double> candidate = {1.0e-8};
+  const auto report = sparse::compare_spmv(matrix, x, reference, candidate, 0.0, 1.0);
+  CHECK(report.max_abs == 1.0e-8);
+  CHECK(std::abs(report.max_rel - 5.0e-9) <= 1.0e-20);
+  CHECK(report.passed);
   sparse_test::pass();
 }
 
@@ -269,6 +286,7 @@ int main() {
     check_empty_and_zero_dimensions();
     check_matrix_market();
     check_generators();
+    check_row_magnitude_relative_error();
     check_timing_summary();
     check_bcsstk14_cpu();
     check_cpu_backend_dispatch();

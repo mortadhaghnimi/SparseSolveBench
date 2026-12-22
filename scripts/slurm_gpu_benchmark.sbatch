@@ -39,17 +39,57 @@ if [[ -n "${CUDA_MODULE}" ]]; then
   fi
 fi
 
+require_cuda_gpu() {
+  if [[ "${CUDA_VISIBLE_DEVICES+x}" == "x" && -z "${CUDA_VISIBLE_DEVICES}" ]]; then
+    echo "CUDA_VISIBLE_DEVICES is set but empty; no GPU is visible." >&2
+    exit 1
+  fi
+  if ! command -v nvidia-smi >/dev/null 2>&1; then
+    echo "nvidia-smi was not found. A CUDA GPU and driver are required." >&2
+    exit 1
+  fi
+  if ! nvidia-smi >/dev/null; then
+    echo "nvidia-smi failed. A CUDA GPU and driver are required." >&2
+    exit 1
+  fi
+  local gpu_list
+  gpu_list="$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null || true)"
+  if [[ -z "${gpu_list}" ]]; then
+    echo "nvidia-smi reported no NVIDIA GPU." >&2
+    exit 1
+  fi
+}
+
+require_cuda_gpu
+
 mkdir -p "${OUTPUT_DIR}"
 cd "${ROOT_DIR}"
 
 if [[ ! -x "${BUILD_DIR}/cpp/spmv_benchmark" && ! -x "${BUILD_DIR}/cpp/spmv_benchmark.exe" ]]; then
-  cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release
+  if ! command -v nvcc >/dev/null 2>&1; then
+    echo "nvcc was not found. Load a CUDA toolkit before GPU validation." >&2
+    exit 1
+  fi
+  cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON
   cmake --build "${BUILD_DIR}" --parallel
 fi
 
 BENCH="${BUILD_DIR}/cpp/spmv_benchmark"
 if [[ ! -x "${BENCH}" ]]; then
   BENCH="${BUILD_DIR}/cpp/spmv_benchmark.exe"
+fi
+GPU_TESTS="${BUILD_DIR}/cpp/sparse_gpu_tests"
+if [[ ! -x "${GPU_TESTS}" ]]; then
+  GPU_TESTS="${BUILD_DIR}/cpp/sparse_gpu_tests.exe"
+fi
+if [[ ! -x "${BENCH}" || ! -x "${GPU_TESTS}" ]]; then
+  echo "CUDA GPU benchmark binaries are missing after the build." >&2
+  exit 1
+fi
+
+if [[ "${IMPL}" == "cpu" ]]; then
+  echo "Slurm GPU validation requires a GPU implementation, not --impl cpu." >&2
+  exit 1
 fi
 
 CSV_PATH="${OUTPUT_DIR}/spmv_benchmark_${SLURM_JOB_ID:-manual}.csv"
@@ -62,14 +102,33 @@ fi
 
 echo "Host: $(hostname)"
 echo "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}"
-nvidia-smi || true
-"${BUILD_DIR}/cpp/sparse_gpu_tests" || {
-  status=$?
-  if [[ "${status}" -eq 77 ]]; then
-    echo "GPU tests skipped."
-  else
-    exit "${status}"
-  fi
-}
-"${BENCH}" "${ARGS[@]}"
+nvidia-smi
+set +e
+"${GPU_TESTS}"
+gpu_status=$?
+set -e
+if [[ "${gpu_status}" -eq 77 ]]; then
+  echo "GPU tests were skipped because CUDA or a GPU is unavailable." >&2
+  exit 1
+fi
+if [[ "${gpu_status}" -ne 0 ]]; then
+  exit "${gpu_status}"
+fi
+
+bench_log="${OUTPUT_DIR}/spmv_benchmark_${SLURM_JOB_ID:-manual}.log"
+set +e
+"${BENCH}" "${ARGS[@]}" | tee "${bench_log}"
+bench_status=${PIPESTATUS[0]}
+set -e
+if [[ "${bench_status}" -ne 0 ]]; then
+  exit "${bench_status}"
+fi
+if grep -q "CUDA support: not compiled" "${bench_log}"; then
+  echo "Benchmark ran as a CPU-only build. CUDA is required for GPU validation." >&2
+  exit 1
+fi
+if grep -q "no CUDA device is available" "${bench_log}"; then
+  echo "Benchmark found no CUDA device. GPU validation cannot continue." >&2
+  exit 1
+fi
 echo "Wrote ${CSV_PATH}"

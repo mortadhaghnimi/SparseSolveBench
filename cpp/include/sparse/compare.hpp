@@ -97,7 +97,9 @@ void default_spmv_tolerances(T* atol, T* rtol) {
 
 // Compare SpMV outputs using a row-magnitude scale:
 // |candidate_i - reference_i| <= atol + rtol * sum_k |A_ik * x_k|.
-// This remains meaningful when cancellation makes |reference_i| small.
+// max_rel is max_i |candidate_i - reference_i| / sum_k |A_ik * x_k|
+// when the row magnitude is positive. This remains meaningful when
+// cancellation makes |reference_i| small.
 template <typename T>
 ErrorReport<T> compare_spmv(const CsrMatrix<T>& matrix, const std::vector<T>& x,
                            const std::vector<T>& reference, const std::vector<T>& candidate,
