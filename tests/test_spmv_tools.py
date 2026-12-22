@@ -75,7 +75,20 @@ def test_cross_arch_suite_keeps_tuning_and_heldout_separate():
     assert any(case_id.startswith("skewed_") for case_id in heldout_ids)
     assert any(case_id.startswith("longrows_") for case_id in heldout_ids)
     labels = {target["label"] for target in suite["gpu_targets"]}
-    assert labels == {"rtx8000", "a100", "h100"}
+    assert labels == {"v100s", "rtx8000", "h100", "a100"}
+    gres = {target["label"]: target.get("clipper_gres") for target in suite["gpu_targets"]}
+    assert gres["v100s"] == "tesla_v100s"
+    assert gres["rtx8000"] == "quadro_rtx_8000"
+    assert gres["h100"] == "nvidia_h100_nvl"
+    assert suite["protocol"]["cpu_threads"] == 4
+    assert suite["protocol"]["precision"] == "both"
+    assert suite["protocol"]["independent_runs"] == 3
+    assert suite["protocol"]["timing_scopes"] == [
+        "kernel_event",
+        "resident_wall",
+        "per_call_wall",
+        "oneshot_wall",
+    ]
 
 
 def test_cross_arch_analysis_reports_regret_and_blocks_single_gpu_claims(tmp_path):
@@ -161,3 +174,15 @@ def test_cross_arch_suite_dry_run(tmp_path):
     manifest = __import__("json").loads((tmp_path / "run_manifest.json").read_text(encoding="utf-8"))
     assert manifest["independent_runs"] == 1
     assert all(case["suite_role"] == "tuning" for case in manifest["cases"])
+    assert manifest["cpu_threads"] == 4
+    assert manifest["precision"] == "both"
+
+
+def test_clipper_guide_lists_exact_one_gpu_sbatch_commands():
+    guide = (ROOT / "reports" / "clipper_validation.md").read_text(encoding="utf-8")
+    assert "--account=rafiqr" in guide
+    assert "--partition=short-gpu" in guide
+    assert "--gres=gpu:quadro_rtx_8000:1" in guide
+    assert "--gres=gpu:nvidia_h100_nvl:1" in guide
+    assert "--gres=gpu:tesla_v100s:1" in guide
+    assert "nested srun" in guide.lower() or "Do not start a nested" in guide

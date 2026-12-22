@@ -70,7 +70,7 @@ def main() -> int:
     parser.add_argument("--repeats", type=int, default=0)
     parser.add_argument("--precision", default="")
     parser.add_argument("--impl", default="")
-    parser.add_argument("--threads", type=int, default=0)
+    parser.add_argument("--threads", type=int, default=0, help="CPU threads; 0 uses the frozen suite value")
     parser.add_argument("--require-optional", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -82,6 +82,7 @@ def main() -> int:
     repeats = args.repeats if args.repeats > 0 else int(protocol["repeats"])
     precision = args.precision or protocol["precision"]
     impl = args.impl or protocol["impl"]
+    threads = args.threads if args.threads > 0 else int(protocol.get("cpu_threads", 0))
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -97,6 +98,8 @@ def main() -> int:
         "repeats": repeats,
         "precision": precision,
         "impl": impl,
+        "cpu_threads": threads,
+        "timing_scopes": protocol.get("timing_scopes", []),
         "independent_runs": runs,
         "cases": [],
         "skipped": [],
@@ -140,8 +143,8 @@ def main() -> int:
                 "--csv",
                 str(csv_path),
             ]
-            if args.threads > 0:
-                command.extend(["--threads", str(args.threads)])
+            if threads > 0:
+                command.extend(["--threads", str(threads)])
             print(" ".join(command))
             if not args.dry_run:
                 subprocess.check_call(command)

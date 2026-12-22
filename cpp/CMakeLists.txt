@@ -3,6 +3,8 @@ option(SPARSE_ENABLE_OPENMP "Enable OpenMP CPU SpMV when the compiler supports i
 option(SPARSE_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(SPARSE_BUILD_TESTS "Build C++ correctness tests" ON)
 option(SPARSE_BUILD_BENCHMARK "Build the standalone SpMV benchmark" ON)
+option(SPARSE_ENABLE_SM70 "Optionally compile Volta SM70 / Tesla V100S support" OFF)
+option(SPARSE_ENABLE_SM80 "Optionally compile Ampere SM80 / A100 support" OFF)
 
 set(SPARSE_HAS_CUDA OFF)
 set(SPARSE_HAS_OPENMP OFF)
@@ -50,14 +52,53 @@ if(SPARSE_ENABLE_CUDA)
     find_package(CUDAToolkit REQUIRED)
     set(SPARSE_HAS_CUDA ON)
     if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES OR CMAKE_CUDA_ARCHITECTURES STREQUAL "")
-      # Default fat binary for the requested study GPUs:
-      # 75 = Turing / RTX 8000, 80 = A100, 90 = H100.
-      # Override at configure time, for example -DCMAKE_CUDA_ARCHITECTURES=90.
-      set(CMAKE_CUDA_ARCHITECTURES 75 80 90)
+      # Default Clipper targets: 75 = Quadro RTX 8000, 90 = H100 NVL.
+      # SM70 (Tesla V100S) and SM80 (A100) stay optional.
+      set(CMAKE_CUDA_ARCHITECTURES 75 90)
+      if(SPARSE_ENABLE_SM70)
+        list(INSERT CMAKE_CUDA_ARCHITECTURES 0 70)
+      endif()
+      if(SPARSE_ENABLE_SM80)
+        list(APPEND CMAKE_CUDA_ARCHITECTURES 80)
+      endif()
+    endif()
+    set(SPARSE_REQUESTED_SM70 OFF)
+    foreach(sparse_arch IN LISTS CMAKE_CUDA_ARCHITECTURES)
+      if(sparse_arch MATCHES "^70")
+        set(SPARSE_REQUESTED_SM70 ON)
+      endif()
+    endforeach()
+    if(SPARSE_REQUESTED_SM70)
+      if(CUDAToolkit_VERSION VERSION_GREATER_EQUAL 13.0)
+        message(FATAL_ERROR
+          "SM70 / Tesla V100S requires CUDA Toolkit 12.x. "
+          "CUDA ${CUDAToolkit_VERSION} removed Volta offline compilation.")
+      endif()
+      execute_process(
+        COMMAND ${CMAKE_CUDA_COMPILER} --list-gpu-arch
+        OUTPUT_VARIABLE SPARSE_NVCC_GPU_ARCH
+        ERROR_VARIABLE SPARSE_NVCC_GPU_ARCH_ERR
+        RESULT_VARIABLE SPARSE_NVCC_GPU_ARCH_STATUS
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+      )
+      if(SPARSE_NVCC_GPU_ARCH_STATUS EQUAL 0)
+        if(NOT SPARSE_NVCC_GPU_ARCH MATCHES "compute_70")
+          message(FATAL_ERROR
+            "The loaded CUDA compiler does not list compute_70. "
+            "SM70 / Tesla V100S needs a CUDA 12.x toolkit that still supports Volta.")
+        endif()
+        message(STATUS "CUDA compiler lists compute_70; SM70 compilation is supported")
+      else()
+        message(WARNING
+          "Could not query nvcc --list-gpu-arch (${SPARSE_NVCC_GPU_ARCH_ERR}). "
+          "SM70 compilation will proceed only if this CUDA 12.x toolkit supports Volta.")
+      endif()
     endif()
     string(REPLACE ";" "," SPARSE_CUDA_ARCHITECTURES_STRING "${CMAKE_CUDA_ARCHITECTURES}")
     message(STATUS "CUDA toolkit found: building GPU SpMV backends")
+    message(STATUS "CUDA toolkit version: ${CUDAToolkit_VERSION}")
     message(STATUS "CMAKE_CUDA_ARCHITECTURES=${CMAKE_CUDA_ARCHITECTURES}")
+    message(STATUS "SPARSE_ENABLE_SM70=${SPARSE_ENABLE_SM70} SPARSE_ENABLE_SM80=${SPARSE_ENABLE_SM80}")
   else()
     message(STATUS "CUDA compiler not found: building CPU-only C++ library")
   endif()

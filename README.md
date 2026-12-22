@@ -14,10 +14,11 @@ smallest FP64 kernel median on BCSSTK14 (0.009824 ms) and thread-per-row had
 the smallest FP64 kernel median on Poisson n=256 (0.01112 ms). Those rankings
 are specific to that revision, those inputs, and that GPU.
 
-This working tree adds a cross-architecture study targeting SM75 (RTX 8000),
-SM80 (A100), and SM90 (H100). No A100 or H100 timings are recorded in this
-repository, and the new kernels have not been remeasured here. Cross-GPU
-rankings are therefore not claimed.
+This working tree adds a cross-architecture study for the GPUs listed on GVSU
+Clipper: Tesla V100S (SM70), Quadro RTX 8000 (SM75), and H100 NVL (SM90).
+SM70 and A100 SM80 compilation are optional. No V100S, A100, or H100 timings
+are recorded in this repository, and the current kernels have not been
+remeasured here. Cross-GPU rankings are therefore not claimed.
 
 Minimal CPU reproduction:
 
@@ -90,17 +91,26 @@ CUDA builds need the CUDA toolkit, including cuSPARSE. On Windows, CUDA
 compilation requires the MSVC toolchain.
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES="75;80;90"
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES="75;90"
 cmake --build build --parallel
 ./build/cpp/sparse_gpu_tests
 ./build/cpp/spmv_benchmark --bcsstk14 --precision both --impl all --csv results/spmv/bcsstk14.csv
 ```
 
 `CMAKE_CUDA_ARCHITECTURES` is configurable. The default CUDA fat binary is
-`75;80;90`. Use a single native architecture when measuring one GPU, for
-example `-DCMAKE_CUDA_ARCHITECTURES=75` on RTX 8000, `80` on A100, or `90` on
-H100. Add `70` if a V100 build is required. The compiled list is recorded in
-the benchmark sidecar as `cuda_architectures`.
+`75;90` for Quadro RTX 8000 and H100 NVL. Use a single native architecture
+when measuring one GPU: `75` on RTX 8000, `90` on H100 NVL, and `70` on
+Tesla V100S. Enable optional SM70 with `-DSPARSE_ENABLE_SM70=ON` or
+`-DCMAKE_CUDA_ARCHITECTURES=70`. SM70 requires a CUDA 12.x toolkit; CUDA 13.0
+removed Volta offline compilation. Optional A100 support is
+`-DSPARSE_ENABLE_SM80=ON` or `-DCMAKE_CUDA_ARCHITECTURES=80`. The compiled
+list is recorded in the benchmark sidecar as `cuda_architectures`.
+
+```bash
+bash scripts/check_cuda_architectures.sh
+cmake -S . -B build-v100s -DCMAKE_BUILD_TYPE=Release \
+  -DSPARSE_ENABLE_SM70=ON -DCMAKE_CUDA_ARCHITECTURES=70
+```
 
 GitHub-hosted CI does not run GPU tests. GPU validation is local or on a
 cluster. See [Clipper validation](reports/clipper_validation.md).
@@ -203,19 +213,35 @@ python scripts/analyze_cross_arch.py --input results/spmv/cross_arch/local \
   --output-dir results/spmv/cross_arch/local/analysis
 ```
 
-On Slurm, request the GPU resource at submit time:
+The frozen suite uses the same seeds, `precision=both`, 4 CPU threads, warmup
+10, repeats 50, three independent runs, and the four timing scopes on every
+device. Submit one GPU per job with `sbatch`. Do not start a nested `srun`
+inside an existing GPU allocation or interactive GPU step.
 
 ```bash
-export CUDA_ARCHITECTURES=75
-export GPU_LABEL=rtx8000
-sbatch --account="$ACCOUNT" --partition="$PARTITION" --gres="${GPU_GRES:-gpu:1}" \
-       --time="$TIME_LIMIT" --cpus-per-task=4 --export=ALL \
-       scripts/slurm_cross_arch_spmv.sbatch
+export CUDA_MODULE=cuda/12.9
+export GCC_MODULE=gcc/13.3.0
+export CMAKE_MODULE=cmake/3.28.3
+
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \
+  --cpus-per-task=4 --time=04:00:00 \
+  --export=ALL,GPU_LABEL=rtx8000,CUDA_ARCHITECTURES=75,THREADS=4 \
+  scripts/slurm_cross_arch_spmv.sbatch
+
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:nvidia_h100_nvl:1 \
+  --cpus-per-task=4 --time=04:00:00 \
+  --export=ALL,GPU_LABEL=h100,CUDA_ARCHITECTURES=90,THREADS=4 \
+  scripts/slurm_cross_arch_spmv.sbatch
+
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:tesla_v100s:1 \
+  --cpus-per-task=4 --time=04:00:00 \
+  --export=ALL,GPU_LABEL=v100s,CUDA_ARCHITECTURES=70,THREADS=4 \
+  scripts/slurm_cross_arch_spmv.sbatch
 ```
 
-Use `CUDA_ARCHITECTURES=80` / `GPU_LABEL=a100` or `90` / `h100` only on a node
-that actually has that GPU. A100 support is a compile target. It is not a
-recorded result.
+A100 SM80 support remains optional and is unused on Clipper, which does not
+list an A100 GRES. These commands are submission instructions only. No job
+from this revision has been submitted by the documentation update.
 
 ## Compute Sanitizer
 
@@ -284,8 +310,8 @@ Earlier RTX 8000 files remain in
 [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv).
 
 No new GPU performance numbers are claimed for the current working tree.
-RTX 8000 remeasurement of the current kernels, A100 measurement, and H100
-measurement remain pending.
+Tesla V100S, RTX 8000 remeasurement of the current kernels, and H100 NVL
+measurement remain pending. A100 measurement is also pending and is optional.
 
 ## Profiling workflow
 
@@ -304,7 +330,8 @@ collected. See [reports/performance_analysis.md](reports/performance_analysis.md
 - The current workstation used for this revision has no CUDA toolkit, so CUDA
   compilation and GPU execution remain unverified here.
 - Cross-architecture coverage currently exists as build and experiment
-  infrastructure. SM80 and SM90 have not been measured in this repository.
+  infrastructure. SM70, SM75 remeasurement, SM80, and SM90 have not been
+  measured in this repository for the current kernels.
 - The adaptive dispatch rule is a heuristic and can lose.
 - The kernel generator emits only two lane mappings.
 - Estimated bandwidth from `scripts/analyze_spmv_results.py` is an algorithmic

@@ -1,21 +1,14 @@
 #!/usr/bin/env bash
-# Cross-architecture GPU SpMV suite. GPU type, account and partition are not
-# hard-coded. Pass them on the sbatch command line.
+# Cross-architecture GPU SpMV suite.
+# Submit with sbatch. Do not wrap this script in srun, and do not launch a
+# nested srun from an existing GPU allocation or interactive GPU step.
 #
-# Example:
-#   export CUDA_MODULE=cuda
-#   export GCC_MODULE=gcc
-#   export CMAKE_MODULE=cmake
-#   export CUDA_ARCHITECTURES=75
-#   export GPU_LABEL=rtx8000
-#   sbatch --account="$ACCOUNT" --partition="$PARTITION" --gres="${GPU_GRES:-gpu:1}" \
-#          --constraint="$GPU_CONSTRAINT" --time="$TIME_LIMIT" \
-#          --cpus-per-task="${CPUS:-4}" --export=ALL \
-#          scripts/slurm_cross_arch_spmv.sbatch
-#
-# Compile targets used by this study:
-#   75 = RTX 8000 / Turing, 80 = A100, 90 = H100.
-# Build a native SASS image for the allocated GPU with CUDA_ARCHITECTURES.
+# Clipper examples are in reports/clipper_validation.md.
+# One GPU per job:
+#   tesla_v100s      -> GPU_LABEL=v100s   CUDA_ARCHITECTURES=70
+#   quadro_rtx_8000  -> GPU_LABEL=rtx8000 CUDA_ARCHITECTURES=75
+#   nvidia_h100_nvl  -> GPU_LABEL=h100    CUDA_ARCHITECTURES=90
+# A100 / SM80 is optional and is not a Clipper GRES.
 
 #SBATCH --job-name=sparse-xarch
 #SBATCH --nodes=1
@@ -34,11 +27,38 @@ OUTPUT_DIR="${OUTPUT_DIR:-${ROOT_DIR}/results/spmv/cross_arch/${GPU_LABEL}/${STA
 CUDA_MODULE="${CUDA_MODULE:-}"
 GCC_MODULE="${GCC_MODULE:-}"
 CMAKE_MODULE="${CMAKE_MODULE:-}"
-CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES:-75;80;90}"
 SUITE_SPLIT="${SUITE_SPLIT:-all}"
 INDEPENDENT_RUNS="${INDEPENDENT_RUNS:-3}"
-THREADS="${THREADS:-${SLURM_CPUS_PER_TASK:-1}}"
+THREADS="${THREADS:-4}"
 REQUIRE_OPTIONAL="${REQUIRE_OPTIONAL:-0}"
+EXPECTED_GPU_NAME="${EXPECTED_GPU_NAME:-}"
+EXPECTED_COMPUTE_CAP="${EXPECTED_COMPUTE_CAP:-}"
+
+case "${GPU_LABEL}" in
+  v100s)
+    CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES:-70}"
+    EXPECTED_GPU_NAME="${EXPECTED_GPU_NAME:-V100}"
+    EXPECTED_COMPUTE_CAP="${EXPECTED_COMPUTE_CAP:-7.0}"
+    ;;
+  rtx8000)
+    CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES:-75}"
+    EXPECTED_GPU_NAME="${EXPECTED_GPU_NAME:-RTX 8000}"
+    EXPECTED_COMPUTE_CAP="${EXPECTED_COMPUTE_CAP:-7.5}"
+    ;;
+  h100)
+    CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES:-90}"
+    EXPECTED_GPU_NAME="${EXPECTED_GPU_NAME:-H100}"
+    EXPECTED_COMPUTE_CAP="${EXPECTED_COMPUTE_CAP:-9.0}"
+    ;;
+  a100)
+    CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES:-80}"
+    EXPECTED_GPU_NAME="${EXPECTED_GPU_NAME:-A100}"
+    EXPECTED_COMPUTE_CAP="${EXPECTED_COMPUTE_CAP:-8.0}"
+    ;;
+  *)
+    CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES:-75;90}"
+    ;;
+esac
 
 load_module() {
   local name="$1"
@@ -57,11 +77,14 @@ load_module "${GCC_MODULE}"
 load_module "${CMAKE_MODULE}"
 load_module "${CUDA_MODULE}"
 
-if [[ -n "${SLURM_CPUS_PER_TASK:-}" && -z "${OMP_NUM_THREADS:-}" ]]; then
-  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
+export OMP_NUM_THREADS="${THREADS}"
+
+if [[ -n "${SLURM_STEP_ID:-}" && "${SLURM_STEP_ID}" != "batch" ]]; then
+  echo "Already inside Slurm step ${SLURM_STEP_ID}; running the suite directly."
+  echo "Do not start another srun from this GPU step."
 fi
 
-require_cuda_gpu() {
+require_one_cuda_gpu() {
   if [[ "${CUDA_VISIBLE_DEVICES+x}" == "x" && -z "${CUDA_VISIBLE_DEVICES}" ]]; then
     echo "CUDA_VISIBLE_DEVICES is set but empty; no GPU is visible." >&2
     exit 1
@@ -74,15 +97,27 @@ require_cuda_gpu() {
     echo "nvidia-smi failed. A CUDA GPU and driver are required." >&2
     exit 1
   fi
-  local gpu_list
-  gpu_list="$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null || true)"
-  if [[ -z "${gpu_list}" ]]; then
-    echo "nvidia-smi reported no NVIDIA GPU." >&2
+  local gpu_count
+  gpu_count="$(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null | wc -l | tr -d ' ')"
+  if [[ "${gpu_count}" != "1" ]]; then
+    echo "This study requires exactly one visible GPU, found ${gpu_count}." >&2
+    nvidia-smi --query-gpu=index,name,compute_cap --format=csv >&2 || true
+    exit 1
+  fi
+  local gpu_name gpu_cc
+  gpu_name="$(nvidia-smi --query-gpu=name --format=csv,noheader | head -n 1)"
+  gpu_cc="$(nvidia-smi --query-gpu=compute_cap --format=csv,noheader | head -n 1 | tr -d ' ')"
+  if [[ -n "${EXPECTED_GPU_NAME}" && "${gpu_name}" != *"${EXPECTED_GPU_NAME}"* ]]; then
+    echo "Allocated GPU '${gpu_name}' does not match expected name fragment '${EXPECTED_GPU_NAME}'." >&2
+    exit 1
+  fi
+  if [[ -n "${EXPECTED_COMPUTE_CAP}" && "${gpu_cc}" != "${EXPECTED_COMPUTE_CAP}" ]]; then
+    echo "Allocated GPU compute capability '${gpu_cc}' does not match '${EXPECTED_COMPUTE_CAP}'." >&2
     exit 1
   fi
 }
 
-require_cuda_gpu
+require_one_cuda_gpu
 mkdir -p "${OUTPUT_DIR}"
 cd "${ROOT_DIR}"
 
@@ -91,10 +126,14 @@ cd "${ROOT_DIR}"
   echo "host=$(hostname)"
   echo "gpu_label=${GPU_LABEL}"
   echo "cuda_architectures=${CUDA_ARCHITECTURES}"
+  echo "cpu_threads=${THREADS}"
+  echo "independent_runs=${INDEPENDENT_RUNS}"
   echo "git_commit=$(git rev-parse HEAD 2>/dev/null || echo unknown)"
   echo "git_status=$(git status --porcelain 2>/dev/null | wc -l)"
   echo "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}"
   echo "OMP_NUM_THREADS=${OMP_NUM_THREADS:-unset}"
+  echo "SLURM_JOB_ID=${SLURM_JOB_ID:-unset}"
+  echo "SLURM_STEP_ID=${SLURM_STEP_ID:-unset}"
   echo "SLURM_CPUS_PER_TASK=${SLURM_CPUS_PER_TASK:-unset}"
   nvidia-smi
   command -v nvcc >/dev/null 2>&1 && nvcc --version || echo "nvcc missing"
@@ -107,6 +146,15 @@ if ! command -v nvcc >/dev/null 2>&1; then
   exit 1
 fi
 
+bash "${ROOT_DIR}/scripts/check_cuda_architectures.sh" | tee "${OUTPUT_DIR}/cuda_architectures.txt"
+if [[ "${CUDA_ARCHITECTURES}" == *70* ]]; then
+  if ! nvcc --list-gpu-arch | grep -qx "compute_70"; then
+    echo "SM70 was requested, but this CUDA toolkit cannot compile compute_70." >&2
+    echo "Tesla V100S builds need CUDA 12.x." >&2
+    exit 1
+  fi
+fi
+
 if [[ -x "$(command -v python3)" ]]; then
   PYTHON=python3
 elif [[ -x "$(command -v python)" ]]; then
@@ -116,8 +164,21 @@ else
   exit 1
 fi
 
-cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release \
-  -DSPARSE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES}"
+CMAKE_ARGS=(
+  -S "${ROOT_DIR}"
+  -B "${BUILD_DIR}"
+  -DCMAKE_BUILD_TYPE=Release
+  -DSPARSE_ENABLE_CUDA=ON
+  -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES}"
+)
+if [[ "${CUDA_ARCHITECTURES}" == *70* ]]; then
+  CMAKE_ARGS+=(-DSPARSE_ENABLE_SM70=ON)
+fi
+if [[ "${CUDA_ARCHITECTURES}" == *80* ]]; then
+  CMAKE_ARGS+=(-DSPARSE_ENABLE_SM80=ON)
+fi
+
+cmake "${CMAKE_ARGS[@]}"
 cmake --build "${BUILD_DIR}" --parallel
 
 BENCH="${BUILD_DIR}/cpp/spmv_benchmark"

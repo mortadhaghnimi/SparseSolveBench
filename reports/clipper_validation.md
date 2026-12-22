@@ -1,24 +1,87 @@
 # Clipper Validation Guide
 
-This guide is for GVSU Clipper. Do not assume a module, account, or GPU is
-available until you check it.
+This guide is for GVSU Clipper. Re-verify modules, account, partition, and GPU
+GRES before submitting.
 
-Previously observed settings, which must be re-verified:
+Observed with `sinfo` on the Clipper login node:
 
-- modules: `gcc/13.3.0`, `cuda/12.9`, `cmake/3.28.3`
-- GPU: Quadro RTX 8000, compute capability 7.5
-- account/partition: `rafiqr` / `short-gpu`
+- account / partition used here: `rafiqr` / `short-gpu`
+- GRES types: `tesla_v100s`, `quadro_rtx_8000`, `nvidia_h100_nvl`
+- `short-gpu` time limit: `4:00:00`
+- no A100 GRES was listed
 
-The current local branch is `cross-arch-spmv`. Do not assume it has been merged.
+Previously observed modules, which must be re-verified:
 
-Verify the allocated GPU with `nvidia-smi` and `sinfo`. Previously observed
-Clipper GPUs included Quadro RTX 8000 and H100 NVL. Do not assume an A100 is
-present. Build with the matching `CMAKE_CUDA_ARCHITECTURES` value: 75 for
-RTX 8000, 90 for H100, and 80 only if an A100 is actually allocated.
+- `gcc/13.3.0`, `cuda/12.9`, `cmake/3.28.3`
 
-Replace the placeholders below with verified values.
+The current branch is `cross-arch-spmv`. Do not assume it has been merged.
 
-## Minimal validation sequence
+Tesla V100S is compute capability 7.0. Optional SM70 compilation needs a CUDA
+12.x toolkit. CUDA 13.0 removed Volta offline compilation. Check the loaded
+toolkit with:
+
+```bash
+module load cuda/12.9
+bash scripts/check_cuda_architectures.sh
+```
+
+Use one GPU per job. Submit with `sbatch`. If a GPU allocation or interactive
+GPU step is already active, run commands directly on that node. Do not start a
+nested `srun` inside an existing GPU step.
+
+The frozen suite uses the same matrices, seeds, `precision=both`, 4 CPU
+threads, warmup 10, repeats 50, three independent runs, and the four timing
+scopes on every device.
+
+## Exact Slurm commands
+
+Load or export the module names first if the job should load them:
+
+```bash
+export CUDA_MODULE=cuda/12.9
+export GCC_MODULE=gcc/13.3.0
+export CMAKE_MODULE=cmake/3.28.3
+```
+
+Quadro RTX 8000, SM75:
+
+```bash
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \
+  --cpus-per-task=4 --time=04:00:00 \
+  --export=ALL,GPU_LABEL=rtx8000,CUDA_ARCHITECTURES=75,THREADS=4 \
+  scripts/slurm_cross_arch_spmv.sbatch
+```
+
+H100 NVL, SM90:
+
+```bash
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:nvidia_h100_nvl:1 \
+  --cpus-per-task=4 --time=04:00:00 \
+  --export=ALL,GPU_LABEL=h100,CUDA_ARCHITECTURES=90,THREADS=4 \
+  scripts/slurm_cross_arch_spmv.sbatch
+```
+
+Tesla V100S, SM70, optional compilation:
+
+```bash
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:tesla_v100s:1 \
+  --cpus-per-task=4 --time=04:00:00 \
+  --export=ALL,GPU_LABEL=v100s,CUDA_ARCHITECTURES=70,THREADS=4 \
+  scripts/slurm_cross_arch_spmv.sbatch
+```
+
+Each job builds for the allocated architecture, runs CPU and GPU correctness
+tests, executes the frozen suite, writes per-run CSV and metadata sidecars, and
+stores results under `results/spmv/cross_arch/<gpu-label>/`. A skipped GPU test
+is a failure.
+
+Do not treat unmeasured V100S, RTX 8000, A100, or H100 jobs as completed
+results. A100 SM80 support remains optional and is not requested by the
+Clipper commands above.
+
+## Minimal interactive sequence
+
+Use this only to debug. After the allocation exists, do not `srun` again.
 
 ### A. SSH login
 
@@ -29,18 +92,34 @@ ssh <username>@clipper.gvsu.edu
 ### B. Branch and status
 
 ```bash
-cd ~/NVDIA-Project   # or the actual clone path
+cd ~/SparseSolveBench-NVIDIA   # or the actual clone path
 git branch --show-current
 git status
 git rev-parse HEAD
+sinfo -o "%P %G %l %a"
 ```
 
 ### C. Interactive GPU allocation
 
+Request one GPU. These examples match the batch GRES types:
+
 ```bash
-salloc --account=<ACCOUNT> --partition=<PARTITION> --gres=<GPU_GRES> \
+salloc --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \
        --cpus-per-task=4 --time=00:30:00
 ```
+
+```bash
+salloc --account=rafiqr --partition=short-gpu --gres=gpu:nvidia_h100_nvl:1 \
+       --cpus-per-task=4 --time=00:30:00
+```
+
+```bash
+salloc --account=rafiqr --partition=short-gpu --gres=gpu:tesla_v100s:1 \
+       --cpus-per-task=4 --time=00:30:00
+```
+
+The shell is already on the GPU node after `salloc`. Run the remaining steps
+directly. Do not start a nested `srun`.
 
 ### D. Load modules
 
@@ -51,23 +130,43 @@ module load cmake/3.28.3
 ```
 
 If those versions are unavailable, load the closest verified replacements and
-record the actual names.
+record the actual names. SM70 builds need a toolkit that still lists
+`compute_70`.
 
 ### E. Check the GPU and compiler
 
 ```bash
 nvidia-smi
 nvcc --version
+bash scripts/check_cuda_architectures.sh
 cmake --version
 g++ --version
 ```
 
+Confirm that exactly one GPU is visible and that the name matches the request.
+
 ### F. Fresh temporary build
+
+RTX 8000:
 
 ```bash
 export BUILD_DIR="$PWD/build-clipper-$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%M%SZ)"
 cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON \
   -DCMAKE_CUDA_ARCHITECTURES=75
+```
+
+H100 NVL:
+
+```bash
+cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON \
+  -DCMAKE_CUDA_ARCHITECTURES=90
+```
+
+Tesla V100S:
+
+```bash
+cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON \
+  -DSPARSE_ENABLE_SM70=ON -DCMAKE_CUDA_ARCHITECTURES=70
 ```
 
 ### G. Compile
@@ -97,84 +196,45 @@ BUILD_DIR="$BUILD_DIR" bash scripts/run_compute_sanitizer.sh
 export OUT="$PWD/results/spmv/clipper_smoke_$(git rev-parse --short HEAD)_$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUT"
 "$BUILD_DIR/cpp/spmv_benchmark" --bcsstk14 --precision both --impl all \
-  --warmup 2 --repeats 5 --csv "$OUT/bcsstk14_smoke.csv"
+  --warmup 2 --repeats 5 --threads 4 --csv "$OUT/bcsstk14_smoke.csv"
 ```
 
 ### K. Metadata and logs
 
 The benchmark writes `$OUT/bcsstk14_smoke.csv.meta.json`. Keep the test output,
-`nvidia-smi`, and `nvcc --version` with that directory.
+`nvidia-smi`, `nvcc --version`, and the architecture check with that directory.
 
-## Extended performance sequence
+## Frozen suite inside an existing allocation
 
-Run this only after the minimal sequence passes. Use a unique output directory.
-Do not overwrite `results/spmv/rtx8000_207ca26/` or the historical v2 CSVs.
-
-```bash
-export OUT="$PWD/results/spmv/clipper_full_$(git rev-parse --short HEAD)_$(date -u +%Y%m%dT%H%M%SZ)"
-mkdir -p "$OUT"
-
-python scripts/download_matrices.py --dest data/matrices
-
-"$BUILD_DIR/cpp/spmv_benchmark" --bcsstk14 --precision both --impl all \
-  --warmup 10 --repeats 50 --csv "$OUT/bcsstk14.csv"
-"$BUILD_DIR/cpp/spmv_benchmark" --poisson 256 --precision both --impl all \
-  --warmup 10 --repeats 50 --csv "$OUT/poisson256.csv"
-
-for name in nos5 west0479 ash219 bcsstk13 gemat11 bcsstk17; do
-  "$BUILD_DIR/cpp/spmv_benchmark" --matrix "data/matrices/${name}.mtx" \
-    --precision both --impl all --warmup 10 --repeats 50 \
-    --csv "$OUT/${name}.csv"
-done
-```
-
-The historical one-shot protocol still uses 1 warm-up internally when
-`--warmup` is positive, and 50 repeats when `--repeats 50` is requested.
-
-Optional profiling, if Nsight is installed and permitted:
+After the minimal sequence passes, still without nested `srun`:
 
 ```bash
-bash scripts/profile_nsight.sh --build-dir "$BUILD_DIR" --mode check \
-  --matrix data/matrices/bcsstk14.mtx --impl cuda_warp_per_row --output-dir "$OUT/nsight_check"
-bash scripts/profile_nsight.sh --build-dir "$BUILD_DIR" --mode metrics \
-  --matrix data/matrices/bcsstk14.mtx --impl cuda_warp_per_row --output-dir "$OUT/nsight_metrics"
+export GPU_LABEL=rtx8000
+export CUDA_ARCHITECTURES=75
+export THREADS=4
+bash scripts/slurm_cross_arch_spmv.sbatch
 ```
 
-If `ncu` or `nsys` is missing or blocked, stop and record that profiling is
-unavailable. Do not invent metrics.
+Change `GPU_LABEL` and `CUDA_ARCHITECTURES` to `h100` / `90` or `v100s` / `70`
+only when that GPU is the allocated device. Keep each GPU label in its own
+output directory. Do not overwrite `results/spmv/rtx8000_207ca26/` or the
+historical v2 CSVs.
 
 ## Copy results back to Windows
 
 From PowerShell on Windows:
 
 ```powershell
-scp -r <username>@clipper.gvsu.edu:~/NVDIA-Project/results/spmv/clipper_full_<commit>_<stamp> .\results\spmv\
+scp -r <username>@clipper.gvsu.edu:~/SparseSolveBench-NVIDIA/results/spmv/cross_arch .\results\spmv\
 ```
 
 Use the actual remote directory name. Do not copy over the historical result
 directories.
 
-## Slurm batch example
+## Single-matrix Slurm helper
 
 ```bash
-export CUDA_MODULE=cuda/12.9
-export GCC_MODULE=gcc/13.3.0
-export CMAKE_MODULE=cmake/3.28.3
-sbatch --account=<ACCOUNT> --partition=<PARTITION> --gres=<GPU_GRES> \
-       --time=<TIME_LIMIT> --cpus-per-task=4 --export=ALL \
-       scripts/slurm_gpu_benchmark.sbatch
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \
+  --cpus-per-task=4 --time=04:00:00 --export=ALL \
+  scripts/slurm_gpu_benchmark.sbatch
 ```
-
-Cross-architecture suite, after the minimal sequence passes:
-
-```bash
-export CUDA_ARCHITECTURES=75
-export GPU_LABEL=rtx8000
-sbatch --account=<ACCOUNT> --partition=<PARTITION> --gres=<GPU_GRES> \
-       --time=<TIME_LIMIT> --cpus-per-task=4 --export=ALL \
-       scripts/slurm_cross_arch_spmv.sbatch
-```
-
-Repeat on another architecture only after that GPU has been allocated. Keep
-each GPU label in its own output directory. Do not treat unmeasured A100 or
-H100 jobs as completed results.

@@ -3,13 +3,16 @@
   "notes": [
     "Adaptive dispatch thresholds are mapping-based. They were not fitted on these matrices.",
     "The tuning set is reserved for protocol checks and inspection. Held-out cases are the evaluation set.",
-    "Do not claim RTX 8000, A100, or H100 results until those GPUs have actually been measured."
+    "Reuse this frozen suite, seeds, precision, CPU thread count, and timing scopes on every GPU.",
+    "Clipper GPUs observed with sinfo: tesla_v100s, quadro_rtx_8000, nvidia_h100_nvl.",
+    "Do not claim V100S, RTX 8000, A100, or H100 results until those GPUs have actually been measured."
   ],
   "protocol": {
     "warmup": 10,
     "repeats": 50,
     "precision": "both",
     "impl": "all",
+    "cpu_threads": 4,
     "independent_runs": 3,
     "timing_scopes": [
       "kernel_event",
@@ -20,22 +23,35 @@
   },
   "gpu_targets": [
     {
+      "label": "v100s",
+      "sm": 70,
+      "compute_capability": "7.0",
+      "clipper_gres": "tesla_v100s",
+      "expected_name_contains": "V100",
+      "optional_compile": true
+    },
+    {
       "label": "rtx8000",
       "sm": 75,
       "compute_capability": "7.5",
+      "clipper_gres": "quadro_rtx_8000",
       "expected_name_contains": "RTX 8000"
-    },
-    {
-      "label": "a100",
-      "sm": 80,
-      "compute_capability": "8.0",
-      "expected_name_contains": "A100"
     },
     {
       "label": "h100",
       "sm": 90,
       "compute_capability": "9.0",
+      "clipper_gres": "nvidia_h100_nvl",
       "expected_name_contains": "H100"
+    },
+    {
+      "label": "a100",
+      "sm": 80,
+      "compute_capability": "8.0",
+      "clipper_gres": null,
+      "expected_name_contains": "A100",
+      "optional_compile": true,
+      "present_on_clipper": false
     }
   ],
   "tuning": [
