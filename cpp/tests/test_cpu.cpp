@@ -8,6 +8,7 @@
 #include "sparse/generators.hpp"
 #include "sparse/matrix_market.hpp"
 #include "sparse/matrix_stats.hpp"
+#include "sparse/sha256.hpp"
 
 #include <cmath>
 #include <fstream>
@@ -223,6 +224,33 @@ void check_generators() {
   const auto band = sparse::rectangular_banded<double>(5, 9, 1);
   CHECK(band.nrows() == 5);
   CHECK(band.ncols() == 9);
+
+  const auto skewed_a = sparse::skewed_csr<double>(16, 32, 4, 12, 3, 11u);
+  const auto skewed_b = sparse::skewed_csr<double>(16, 32, 4, 12, 3, 11u);
+  CHECK(skewed_a.nnz() == skewed_b.nnz());
+  CHECK(skewed_a.col_indices() == skewed_b.col_indices());
+  CHECK(skewed_a.row_length(0) == 12);
+  CHECK(skewed_a.row_length(3) == 4);
+  EXPECT_THROW(sparse::skewed_csr<double>(8, 8, 2, 4, 9, 1u));
+
+  const auto long_rows = sparse::long_row_csr<double>(6, 20, 10, 5u);
+  CHECK(long_rows.nrows() == 6);
+  CHECK(long_rows.row_length(0) == 10);
+  CHECK(long_rows.row_length(5) == 10);
+  sparse_test::pass();
+}
+
+void check_sha256_and_fingerprint() {
+  sparse_test::begin("sha256_and_csr_fingerprint");
+  CHECK(sparse::sha256_hex(std::string("abc")) ==
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  const std::string path = std::string(SPARSE_MATRIX_DIR) + "/bcsstk14.mtx";
+  CHECK(sparse::sha256_file(path) ==
+        "68e263d540c7be28aa9345387118e47201a6b935d3443fb98d0a8cac7731efaa");
+  const auto matrix = sparse::poisson_2d<double>(4);
+  const auto again = sparse::poisson_2d<double>(4);
+  CHECK(sparse::csr_fingerprint(matrix) == sparse::csr_fingerprint(again));
+  CHECK(sparse::csr_fingerprint(matrix) != sparse::csr_fingerprint(sparse::poisson_2d<float>(4)));
   sparse_test::pass();
 }
 
@@ -358,6 +386,28 @@ void check_matrix_stats_and_adaptive() {
   sparse::CsrMatrix<double> empty_rows(4, 3, {0, 1, 1, 3, 3}, {2, 0, 1}, {5, 1, 2});
   const auto empty_stats = sparse::characterize_csr(empty_rows);
   CHECK(empty_stats.empty_row_fraction == 0.5);
+
+  const std::string bcsstk14_path = std::string(SPARSE_MATRIX_DIR) + "/bcsstk14.mtx";
+  std::ifstream bcsstk14_probe(bcsstk14_path);
+  CHECK_MSG(static_cast<bool>(bcsstk14_probe), "BCSSTK14 matrix file is required: " + bcsstk14_path);
+  if (bcsstk14_probe) {
+    const auto bcsstk14 = sparse::load_matrix_market(bcsstk14_path);
+    const auto bcsstk14_stats = sparse::characterize_csr(bcsstk14);
+    CHECK(bcsstk14_stats.max_nnz_per_row == 48);
+    CHECK(bcsstk14_stats.mean_nnz_per_row >= 32.0);
+    CHECK(sparse::select_adaptive_backend(bcsstk14_stats) == sparse::Backend::CudaWarpPerRow);
+  }
+
+  const auto medium = sparse::random_csr<double>(64, 64, 12, 16, 3u);
+  const auto medium_stats = sparse::characterize_csr(medium);
+  CHECK(medium_stats.max_nnz_per_row > 8);
+  CHECK(medium_stats.mean_nnz_per_row < 32.0);
+  CHECK(sparse::select_adaptive_backend(medium_stats) == sparse::Backend::CudaThreadPerRow);
+
+  const auto long_rows = sparse::long_row_csr<double>(8, 64, 40, 9u);
+  const auto long_stats = sparse::characterize_csr(long_rows);
+  CHECK(long_stats.mean_nnz_per_row >= 32.0);
+  CHECK(sparse::select_adaptive_backend(long_stats) == sparse::Backend::CudaWarpPerRow);
   sparse_test::pass();
 }
 
@@ -447,6 +497,7 @@ int main() {
     check_empty_and_zero_dimensions();
     check_matrix_market();
     check_generators();
+    check_sha256_and_fingerprint();
     check_row_magnitude_relative_error();
     check_timing_summary();
     check_bcsstk14_cpu();

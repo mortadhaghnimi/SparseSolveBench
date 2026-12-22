@@ -59,3 +59,105 @@ def test_committed_generated_header_hash_is_stable():
     header = (ROOT / "cpp" / "cuda" / "src" / "generated_spmv.cuh").read_bytes()
     digest = hashlib.sha256(header).hexdigest()
     assert len(digest) == 64
+
+
+def test_cross_arch_suite_keeps_tuning_and_heldout_separate():
+    import json
+
+    suite = json.loads((ROOT / "data" / "experiments" / "cross_arch_suite.json").read_text(encoding="utf-8"))
+    tuning_ids = {case["id"] for case in suite["tuning"]}
+    heldout_ids = {case["id"] for case in suite["heldout"]}
+    assert tuning_ids.isdisjoint(heldout_ids)
+    assert "bcsstk14" in tuning_ids
+    assert "poisson256" in tuning_ids
+    assert "poisson512" in heldout_ids
+    assert any(case_id.startswith("random_") for case_id in heldout_ids)
+    assert any(case_id.startswith("skewed_") for case_id in heldout_ids)
+    assert any(case_id.startswith("longrows_") for case_id in heldout_ids)
+    labels = {target["label"] for target in suite["gpu_targets"]}
+    assert labels == {"rtx8000", "a100", "h100"}
+
+
+def test_cross_arch_analysis_reports_regret_and_blocks_single_gpu_claims(tmp_path):
+    csv_path = tmp_path / "run1" / "poisson.csv"
+    csv_path.parent.mkdir()
+    header = (
+        "device,implementation,precision,matrix,nrows,ncols,nnz,warmup,repeats,"
+        "correctness_passed,max_abs_error,max_rel_error,"
+        "kernel_event_median_ms,kernel_event_stddev_ms,kernel_event_min_ms,kernel_event_max_ms,"
+        "resident_wall_median_ms,resident_wall_stddev_ms,resident_wall_min_ms,resident_wall_max_ms,"
+        "per_call_wall_median_ms,per_call_wall_stddev_ms,per_call_wall_min_ms,per_call_wall_max_ms,"
+        "oneshot_wall_median_ms,oneshot_wall_stddev_ms,oneshot_wall_min_ms,oneshot_wall_max_ms,"
+        "h2d_event_median_ms,h2d_event_stddev_ms,d2h_event_median_ms,d2h_event_stddev_ms\n"
+    )
+    rows = [
+        ("cuda_thread_per_row", 0.20),
+        ("cuda_warp_per_row", 0.40),
+        ("cuda_short_rows", 0.10),
+        ("cuda_generated_lpr8", 0.12),
+        ("cuda_generated_lpr16", 0.18),
+        ("cuda_adaptive", 0.20),
+        ("cusparse", 0.09),
+    ]
+    body = []
+    for name, kernel in rows:
+        body.append(
+            f"Fake GPU,{name},fp64,poisson2d_n8,64,64,288,1,3,1,0,0,"
+            f"{kernel},0, {kernel},{kernel},"
+            f"{kernel},0,{kernel},{kernel},"
+            f"{kernel},0,{kernel},{kernel},"
+            f"{kernel},0,{kernel},{kernel},"
+            "0,0,0,0\n"
+        )
+    csv_path.write_text(header + "".join(body), encoding="utf-8")
+    sidecar = {
+        "gpu": "Fake GPU",
+        "gpu_compute_capability": "7.5",
+        "run_id": "run1",
+        "suite_role": "heldout",
+        "cuda_architectures": "75",
+    }
+    (tmp_path / "run1" / "poisson.csv.meta.json").write_text(
+        __import__("json").dumps(sidecar), encoding="utf-8"
+    )
+    output_dir = tmp_path / "analysis"
+    script = ROOT / "scripts" / "analyze_cross_arch.py"
+    subprocess.check_call(
+        [sys.executable, str(script), "--input", str(tmp_path), "--output-dir", str(output_dir)]
+    )
+    notes = __import__("json").loads((output_dir / "cross_arch_analysis_notes.json").read_text(encoding="utf-8"))
+    assert notes["cross_gpu_comparison_allowed"] is False
+    regret_text = (output_dir / "cross_arch_adaptive_regret.csv").read_text(encoding="utf-8")
+    assert "adaptive_regret" in regret_text
+    assert "2.0" in regret_text
+    assert "cuda_short_rows" in regret_text
+    wins = (output_dir / "cross_arch_cusparse_wins.csv").read_text(encoding="utf-8")
+    assert "True" in wins
+
+
+def test_cross_arch_suite_dry_run(tmp_path):
+    script = ROOT / "scripts" / "run_cross_arch_suite.py"
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(script),
+            "--benchmark",
+            "spmv_benchmark",
+            "--output-dir",
+            str(tmp_path),
+            "--gpu-label",
+            "cpu-dry",
+            "--split",
+            "tuning",
+            "--runs",
+            "1",
+            "--dry-run",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "bcsstk14" in completed.stdout
+    manifest = __import__("json").loads((tmp_path / "run_manifest.json").read_text(encoding="utf-8"))
+    assert manifest["independent_runs"] == 1
+    assert all(case["suite_role"] == "tuning" for case in manifest["cases"])

@@ -9,7 +9,12 @@ Previously observed settings, which must be re-verified:
 - GPU: Quadro RTX 8000, compute capability 7.5
 - account/partition: `rafiqr` / `short-gpu`
 
-The current local branch is `cuda-spmv`. Do not assume it has been merged.
+The current local branch is `cross-arch-spmv`. Do not assume it has been merged.
+
+Verify the allocated GPU with `nvidia-smi` and `sinfo`. Previously observed
+Clipper GPUs included Quadro RTX 8000 and H100 NVL. Do not assume an A100 is
+present. Build with the matching `CMAKE_CUDA_ARCHITECTURES` value: 75 for
+RTX 8000, 90 for H100, and 80 only if an A100 is actually allocated.
 
 Replace the placeholders below with verified values.
 
@@ -61,7 +66,8 @@ g++ --version
 
 ```bash
 export BUILD_DIR="$PWD/build-clipper-$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%M%SZ)"
-cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON
+cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON \
+  -DCMAKE_CUDA_ARCHITECTURES=75
 ```
 
 ### G. Compile
@@ -158,3 +164,17 @@ sbatch --account=<ACCOUNT> --partition=<PARTITION> --gres=<GPU_GRES> \
        --time=<TIME_LIMIT> --cpus-per-task=4 --export=ALL \
        scripts/slurm_gpu_benchmark.sbatch
 ```
+
+Cross-architecture suite, after the minimal sequence passes:
+
+```bash
+export CUDA_ARCHITECTURES=75
+export GPU_LABEL=rtx8000
+sbatch --account=<ACCOUNT> --partition=<PARTITION> --gres=<GPU_GRES> \
+       --time=<TIME_LIMIT> --cpus-per-task=4 --export=ALL \
+       scripts/slurm_cross_arch_spmv.sbatch
+```
+
+Repeat on another architecture only after that GPU has been allocated. Keep
+each GPU label in its own output directory. Do not treat unmeasured A100 or
+H100 jobs as completed results.

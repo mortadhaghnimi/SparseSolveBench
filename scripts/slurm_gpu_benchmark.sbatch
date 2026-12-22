@@ -34,6 +34,8 @@ WARMUP="${WARMUP:-5}"
 REPEATS="${REPEATS:-25}"
 IMPL="${IMPL:-all}"
 THREADS="${THREADS:-${SLURM_CPUS_PER_TASK:-1}}"
+CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES:-75;80;90}"
+RUN_ID="${RUN_ID:-slurm_${SLURM_JOB_ID:-manual}_${STAMP}}"
 
 load_module() {
   local name="$1"
@@ -106,7 +108,8 @@ if ! command -v nvcc >/dev/null 2>&1; then
   exit 1
 fi
 
-cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON
+cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release \
+  -DSPARSE_ENABLE_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHITECTURES}"
 cmake --build "${BUILD_DIR}" --parallel
 
 BENCH="${BUILD_DIR}/cpp/spmv_benchmark"
@@ -142,7 +145,7 @@ if grep -q "SKIPPED" "${OUTPUT_DIR}/gpu_tests.log"; then
 fi
 
 CSV_PATH="${OUTPUT_DIR}/spmv_benchmark.csv"
-ARGS=(--precision "${PRECISION}" --impl "${IMPL}" --warmup "${WARMUP}" --repeats "${REPEATS}" --threads "${THREADS}" --csv "${CSV_PATH}")
+ARGS=(--precision "${PRECISION}" --impl "${IMPL}" --warmup "${WARMUP}" --repeats "${REPEATS}" --threads "${THREADS}" --run-id "${RUN_ID}" --csv "${CSV_PATH}")
 if [[ -n "${MATRIX_PATH}" ]]; then
   ARGS+=(--matrix "${MATRIX_PATH}")
 else

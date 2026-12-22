@@ -1,0 +1,151 @@
+{
+  "name": "cross-arch-spmv",
+  "notes": [
+    "Adaptive dispatch thresholds are mapping-based. They were not fitted on these matrices.",
+    "The tuning set is reserved for protocol checks and inspection. Held-out cases are the evaluation set.",
+    "Do not claim RTX 8000, A100, or H100 results until those GPUs have actually been measured."
+  ],
+  "protocol": {
+    "warmup": 10,
+    "repeats": 50,
+    "precision": "both",
+    "impl": "all",
+    "independent_runs": 3,
+    "timing_scopes": [
+      "kernel_event",
+      "resident_wall",
+      "per_call_wall",
+      "oneshot_wall"
+    ]
+  },
+  "gpu_targets": [
+    {
+      "label": "rtx8000",
+      "sm": 75,
+      "compute_capability": "7.5",
+      "expected_name_contains": "RTX 8000"
+    },
+    {
+      "label": "a100",
+      "sm": 80,
+      "compute_capability": "8.0",
+      "expected_name_contains": "A100"
+    },
+    {
+      "label": "h100",
+      "sm": 90,
+      "compute_capability": "9.0",
+      "expected_name_contains": "H100"
+    }
+  ],
+  "tuning": [
+    {
+      "id": "bcsstk14",
+      "suite_role": "tuning",
+      "optional": false,
+      "args": ["--bcsstk14"]
+    },
+    {
+      "id": "poisson256",
+      "suite_role": "tuning",
+      "optional": false,
+      "args": ["--poisson", "256"]
+    },
+    {
+      "id": "random_1024_s20261221",
+      "suite_role": "tuning",
+      "optional": false,
+      "args": ["--random", "1024", "1024", "--random-max-nnz", "16", "--seed", "20261221"]
+    }
+  ],
+  "heldout": [
+    {
+      "id": "poisson512",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": ["--poisson", "512"]
+    },
+    {
+      "id": "random_1024_s1",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": ["--random", "1024", "1024", "--random-max-nnz", "16", "--seed", "1"]
+    },
+    {
+      "id": "random_1024_s2",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": ["--random", "1024", "1024", "--random-max-nnz", "16", "--seed", "2"]
+    },
+    {
+      "id": "random_1024_s3",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": ["--random", "1024", "1024", "--random-max-nnz", "16", "--seed", "3"]
+    },
+    {
+      "id": "random_2048_s20261222",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": ["--random", "2048", "2048", "--random-max-nnz", "32", "--seed", "20261222"]
+    },
+    {
+      "id": "skewed_2048_s20261221",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": [
+        "--skewed", "2048", "2048",
+        "--skewed-short", "4",
+        "--skewed-long", "64",
+        "--skewed-heavy", "32",
+        "--seed", "20261221"
+      ]
+    },
+    {
+      "id": "longrows_512_s20261221",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": [
+        "--long-rows", "512", "512",
+        "--long-row-nnz", "64",
+        "--seed", "20261221"
+      ]
+    },
+    {
+      "id": "nos5",
+      "suite_role": "heldout",
+      "optional": true,
+      "args": ["--matrix", "data/matrices/nos5.mtx"]
+    },
+    {
+      "id": "west0479",
+      "suite_role": "heldout",
+      "optional": true,
+      "args": ["--matrix", "data/matrices/west0479.mtx"]
+    },
+    {
+      "id": "ash219",
+      "suite_role": "heldout",
+      "optional": true,
+      "args": ["--matrix", "data/matrices/ash219.mtx"]
+    },
+    {
+      "id": "bcsstk13",
+      "suite_role": "heldout",
+      "optional": true,
+      "args": ["--matrix", "data/matrices/bcsstk13.mtx"]
+    },
+    {
+      "id": "gemat11",
+      "suite_role": "heldout",
+      "optional": true,
+      "args": ["--matrix", "data/matrices/gemat11.mtx"]
+    },
+    {
+      "id": "bcsstk17",
+      "suite_role": "heldout",
+      "optional": true,
+      "args": ["--matrix", "data/matrices/bcsstk17.mtx"]
+    }
+  ]
+}

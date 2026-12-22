@@ -19,6 +19,8 @@ int cuda_driver_version() { return 0; }
 int cuda_device_compute_major(int) { return 0; }
 int cuda_device_compute_minor(int) { return 0; }
 
+std::string cuda_compiled_architectures() { return "none"; }
+
 bool backend_available(Backend backend) { return backend == Backend::Cpu; }
 
 

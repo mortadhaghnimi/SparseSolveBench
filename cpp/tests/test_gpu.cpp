@@ -5,6 +5,7 @@
 #include "sparse/csr_matrix.hpp"
 #include "sparse/generators.hpp"
 #include "sparse/matrix_market.hpp"
+#include "sparse/matrix_stats.hpp"
 
 #ifdef SPARSE_HAS_CUDA
 #include "sparse/cuda_spmv.hpp"
@@ -90,6 +91,18 @@ void run_precision_suite() {
   const auto poisson = sparse::poisson_2d<T>(12);
   const auto xp = sparse::deterministic_vector<T>(poisson.ncols(), 3u);
   compare_backends(poisson, xp, atol, rtol, "poisson");
+  CHECK(sparse::select_adaptive_backend(sparse::characterize_csr(poisson)) ==
+        sparse::Backend::CudaShortRows);
+  sparse_test::pass();
+
+  sparse_test::begin("gpu_skewed_and_long_rows_" + tag);
+  const auto skewed = sparse::skewed_csr<T>(24, 40, 4, 20, 4, 17u);
+  compare_backends(skewed, sparse::deterministic_vector<T>(40, 19u), atol, rtol, "skewed");
+  const auto generated_long = sparse::long_row_csr<T>(8, 48, 36, 23u);
+  compare_backends(generated_long, sparse::deterministic_vector<T>(48, 29u), atol, rtol,
+                   "generated_long_rows");
+  CHECK(sparse::select_adaptive_backend(sparse::characterize_csr(generated_long)) ==
+        sparse::Backend::CudaWarpPerRow);
   sparse_test::pass();
 
   sparse_test::begin("gpu_matrix_market_" + tag);

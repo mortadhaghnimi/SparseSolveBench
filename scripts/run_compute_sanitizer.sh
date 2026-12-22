@@ -44,3 +44,10 @@ fi
 "${SANITIZER}" --tool memcheck --error-exitcode 1 \
   "${BENCH}" --poisson 32 --precision fp64 --impl all --warmup 1 --repeats 2 \
   --csv "${ROOT_DIR}/results/spmv/sanitizer_smoke.csv"
+"${SANITIZER}" --tool memcheck --error-exitcode 1 \
+  "${BENCH}" --skewed 64 64 --skewed-short 4 --skewed-long 32 --skewed-heavy 4 \
+  --precision fp64 --impl all --warmup 1 --repeats 2 \
+  --csv "${ROOT_DIR}/results/spmv/sanitizer_skewed.csv"
+"${SANITIZER}" --tool memcheck --error-exitcode 1 \
+  "${BENCH}" --long-rows 32 64 --long-row-nnz 32 --precision fp64 --impl all \
+  --warmup 1 --repeats 2 --csv "${ROOT_DIR}/results/spmv/sanitizer_longrows.csv"

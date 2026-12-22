@@ -69,6 +69,14 @@ int cuda_device_compute_minor(int device) {
   return prop.minor;
 }
 
+std::string cuda_compiled_architectures() {
+#ifdef SPARSE_CUDA_ARCHITECTURES
+  return std::string(SPARSE_CUDA_ARCHITECTURES);
+#else
+  return "unknown";
+#endif
+}
+
 bool backend_available(Backend backend) {
   if (backend == Backend::Cpu) {
     return true;

@@ -50,9 +50,14 @@ if(SPARSE_ENABLE_CUDA)
     find_package(CUDAToolkit REQUIRED)
     set(SPARSE_HAS_CUDA ON)
     if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES OR CMAKE_CUDA_ARCHITECTURES STREQUAL "")
-      set(CMAKE_CUDA_ARCHITECTURES 70 75 80 86 89)
+      # Default fat binary for the requested study GPUs:
+      # 75 = Turing / RTX 8000, 80 = A100, 90 = H100.
+      # Override at configure time, for example -DCMAKE_CUDA_ARCHITECTURES=90.
+      set(CMAKE_CUDA_ARCHITECTURES 75 80 90)
     endif()
+    string(REPLACE ";" "," SPARSE_CUDA_ARCHITECTURES_STRING "${CMAKE_CUDA_ARCHITECTURES}")
     message(STATUS "CUDA toolkit found: building GPU SpMV backends")
+    message(STATUS "CMAKE_CUDA_ARCHITECTURES=${CMAKE_CUDA_ARCHITECTURES}")
   else()
     message(STATUS "CUDA compiler not found: building CPU-only C++ library")
   endif()
@@ -109,7 +114,10 @@ if(SPARSE_HAS_CUDA)
     CUDA_STANDARD_REQUIRED ON
     CUDA_SEPARABLE_COMPILATION OFF
   )
-  target_compile_definitions(sparse_cuda PUBLIC SPARSE_HAS_CUDA=1)
+  target_compile_definitions(sparse_cuda PUBLIC
+    SPARSE_HAS_CUDA=1
+    SPARSE_CUDA_ARCHITECTURES="${SPARSE_CUDA_ARCHITECTURES_STRING}"
+  )
   target_link_libraries(sparse_cuda PUBLIC sparse_cpu CUDA::cudart CUDA::cusparse)
   add_library(sparse_spmv ALIAS sparse_cuda)
 else()

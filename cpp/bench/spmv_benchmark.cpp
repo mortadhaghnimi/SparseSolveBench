@@ -7,6 +7,7 @@
 #include "sparse/generators.hpp"
 #include "sparse/matrix_market.hpp"
 #include "sparse/matrix_stats.hpp"
+#include "sparse/sha256.hpp"
 
 #include <chrono>
 #include <cstdlib>
@@ -17,6 +18,7 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #ifndef SPARSE_MATRIX_DIR
@@ -34,13 +36,24 @@
 
 namespace {
 
+enum class MatrixKind { Poisson, Random, Skewed, LongRows, File };
+
 struct Options {
   std::string matrix_path;
   std::string matrix_name = "poisson2d_n64";
+  MatrixKind kind = MatrixKind::Poisson;
   int poisson_n = 64;
   int random_rows = 0;
   int random_cols = 0;
   int random_max_nnz = 16;
+  int skewed_rows = 0;
+  int skewed_cols = 0;
+  int skewed_short_nnz = 4;
+  int skewed_long_nnz = 64;
+  int skewed_heavy_rows = 8;
+  int long_rows = 0;
+  int long_cols = 0;
+  int long_row_nnz = 64;
   unsigned seed = 20261221u;
   std::string precision = "both";
   std::string impl = "all";
@@ -48,6 +61,12 @@ struct Options {
   int repeats = 25;
   int threads = 0;
   std::string csv_path = "results/spmv/spmv_benchmark.csv";
+  std::string run_id;
+  std::string suite_role = "unspecified";
+  std::string matrix_file_sha256;
+  std::string csr_fingerprint_fp32;
+  std::string csr_fingerprint_fp64;
+  std::string matrix_checksum;
 };
 
 std::string compiler_id() {
@@ -84,7 +103,15 @@ void print_help() {
       << "  --poisson N            Synthetic 2D Poisson grid (default 64)\n"
       << "  --random ROWS COLS     Deterministic irregular random matrix\n"
       << "  --random-max-nnz K     Max nonzeros per random row (default 16)\n"
+      << "  --skewed ROWS COLS     Skewed row-length matrix\n"
+      << "  --skewed-short K       Short-row length (default 4)\n"
+      << "  --skewed-long K        Long-row length (default 64)\n"
+      << "  --skewed-heavy N       Number of leading long rows (default 8)\n"
+      << "  --long-rows ROWS COLS  Uniform long-row matrix\n"
+      << "  --long-row-nnz K       Nonzeros per long row (default 64)\n"
       << "  --seed S               RNG seed (default 20261221)\n"
+      << "  --run-id ID            Independent benchmark run identifier\n"
+      << "  --suite-role ROLE      tuning, heldout, or unspecified\n"
       << "  --precision fp32|fp64|both\n"
       << "  --impl all|cpu|cpu_reference|cpu_serial_compute|cpu_openmp_compute|\n"
       << "         cuda_thread_per_row|cuda_warp_per_row|cuda_short_rows|\n"
@@ -116,23 +143,47 @@ Options parse_args(int argc, char** argv) {
     } else if (arg == "--matrix") {
       opt.matrix_path = need("--matrix");
       opt.matrix_name = opt.matrix_path;
+      opt.kind = MatrixKind::File;
       opt.poisson_n = 0;
     } else if (arg == "--bcsstk14") {
       opt.matrix_path = std::string(SPARSE_MATRIX_DIR) + "/bcsstk14.mtx";
       opt.matrix_name = "bcsstk14";
+      opt.kind = MatrixKind::File;
       opt.poisson_n = 0;
     } else if (arg == "--poisson") {
       opt.poisson_n = std::stoi(need("--poisson"));
       opt.matrix_name = "poisson2d_n" + std::to_string(opt.poisson_n);
+      opt.kind = MatrixKind::Poisson;
       opt.random_rows = 0;
     } else if (arg == "--random") {
       opt.random_rows = std::stoi(need("--random"));
       opt.random_cols = std::stoi(need("--random"));
+      opt.kind = MatrixKind::Random;
       opt.poisson_n = 0;
-      opt.matrix_name = "random_" + std::to_string(opt.random_rows) + "x" +
-                        std::to_string(opt.random_cols);
     } else if (arg == "--random-max-nnz") {
       opt.random_max_nnz = std::stoi(need("--random-max-nnz"));
+    } else if (arg == "--skewed") {
+      opt.skewed_rows = std::stoi(need("--skewed"));
+      opt.skewed_cols = std::stoi(need("--skewed"));
+      opt.kind = MatrixKind::Skewed;
+      opt.poisson_n = 0;
+    } else if (arg == "--skewed-short") {
+      opt.skewed_short_nnz = std::stoi(need("--skewed-short"));
+    } else if (arg == "--skewed-long") {
+      opt.skewed_long_nnz = std::stoi(need("--skewed-long"));
+    } else if (arg == "--skewed-heavy") {
+      opt.skewed_heavy_rows = std::stoi(need("--skewed-heavy"));
+    } else if (arg == "--long-rows") {
+      opt.long_rows = std::stoi(need("--long-rows"));
+      opt.long_cols = std::stoi(need("--long-rows"));
+      opt.kind = MatrixKind::LongRows;
+      opt.poisson_n = 0;
+    } else if (arg == "--long-row-nnz") {
+      opt.long_row_nnz = std::stoi(need("--long-row-nnz"));
+    } else if (arg == "--run-id") {
+      opt.run_id = need("--run-id");
+    } else if (arg == "--suite-role") {
+      opt.suite_role = need("--suite-role");
     } else if (arg == "--seed") {
       opt.seed = static_cast<unsigned>(std::stoul(need("--seed")));
     } else if (arg == "--precision") {
@@ -152,6 +203,35 @@ Options parse_args(int argc, char** argv) {
     }
   }
   return opt;
+}
+
+void finalize_options(Options& opt) {
+  if (opt.suite_role != "tuning" && opt.suite_role != "heldout" &&
+      opt.suite_role != "unspecified") {
+    throw sparse::SparseError("suite-role must be tuning, heldout or unspecified");
+  }
+  if (opt.run_id.empty()) {
+    opt.run_id = utc_timestamp();
+  }
+  if (opt.kind == MatrixKind::Random) {
+    opt.matrix_name = "random_" + std::to_string(opt.random_rows) + "x" +
+                      std::to_string(opt.random_cols) + "_s" + std::to_string(opt.seed);
+  } else if (opt.kind == MatrixKind::Skewed) {
+    opt.matrix_name = "skewed_" + std::to_string(opt.skewed_rows) + "x" +
+                      std::to_string(opt.skewed_cols) + "_h" +
+                      std::to_string(opt.skewed_heavy_rows) + "_s" +
+                      std::to_string(opt.seed);
+  } else if (opt.kind == MatrixKind::LongRows) {
+    opt.matrix_name = "longrows_" + std::to_string(opt.long_rows) + "x" +
+                      std::to_string(opt.long_cols) + "_nnz" +
+                      std::to_string(opt.long_row_nnz) + "_s" + std::to_string(opt.seed);
+  }
+  if (opt.kind == MatrixKind::File) {
+    opt.matrix_file_sha256 = sparse::sha256_file(opt.matrix_path);
+    if (opt.matrix_file_sha256.empty()) {
+      throw sparse::SparseError("failed to hash matrix file: " + opt.matrix_path);
+    }
+  }
 }
 
 struct ImplSelection {
@@ -292,7 +372,11 @@ void write_sidecar(const std::string& csv_path, const Options& opt,
       << "  \"cpu\": \"" << json_escape(sparse::host_cpu_name()) << "\",\n"
       << "  \"openmp_compiled\": " << (sparse::openmp_compiled() ? "true" : "false") << ",\n"
       << "  \"cpu_threads\": " << threads_used << ",\n"
+      << "  \"run_id\": \"" << json_escape(opt.run_id) << "\",\n"
+      << "  \"suite_role\": \"" << json_escape(opt.suite_role) << "\",\n"
       << "  \"cuda_compiled\": " << (sparse::cuda_compiled() ? "true" : "false") << ",\n"
+      << "  \"cuda_architectures\": \"" << json_escape(sparse::cuda_compiled_architectures())
+      << "\",\n"
       << "  \"cuda_runtime_version\": " << sparse::cuda_runtime_version() << ",\n"
       << "  \"cuda_driver_version\": " << sparse::cuda_driver_version() << ",\n"
       << "  \"gpu\": \"" << json_escape(gpu_present ? sparse::cuda_device_name() : "none")
@@ -309,6 +393,12 @@ void write_sidecar(const std::string& csv_path, const Options& opt,
       << "  \"oneshot_warmup\": " << (opt.warmup > 0 ? 1 : 0) << ",\n"
       << "  \"seed\": " << opt.seed << ",\n"
       << "  \"matrix\": \"" << json_escape(opt.matrix_name) << "\",\n"
+      << "  \"matrix_file_sha256\": \"" << json_escape(opt.matrix_file_sha256) << "\",\n"
+      << "  \"csr_fingerprint_fp32\": \"" << json_escape(opt.csr_fingerprint_fp32) << "\",\n"
+      << "  \"csr_fingerprint_fp64\": \"" << json_escape(opt.csr_fingerprint_fp64) << "\",\n"
+      << "  \"matrix_checksum\": \"" << json_escape(opt.matrix_checksum) << "\",\n"
+      << "  \"adaptive_backend\": \""
+      << json_escape(sparse::backend_name(sparse::select_adaptive_backend(stats))) << "\",\n"
       << "  \"nrows\": " << stats.nrows << ",\n"
       << "  \"ncols\": " << stats.ncols << ",\n"
       << "  \"nnz\": " << stats.nnz << ",\n"
@@ -358,22 +448,39 @@ void print_record(const sparse::BenchmarkRecord& rec) {
 
 template <typename T>
 sparse::CsrMatrix<T> build_matrix(const Options& opt) {
-  if (!opt.matrix_path.empty()) {
+  if (opt.kind == MatrixKind::File) {
     return sparse::load_matrix_market_as<T>(opt.matrix_path);
   }
-  if (opt.random_rows > 0) {
+  if (opt.kind == MatrixKind::Random) {
     return sparse::random_csr<T>(opt.random_rows, opt.random_cols, 0, opt.random_max_nnz,
                                  opt.seed);
+  }
+  if (opt.kind == MatrixKind::Skewed) {
+    return sparse::skewed_csr<T>(opt.skewed_rows, opt.skewed_cols, opt.skewed_short_nnz,
+                                 opt.skewed_long_nnz, opt.skewed_heavy_rows, opt.seed);
+  }
+  if (opt.kind == MatrixKind::LongRows) {
+    return sparse::long_row_csr<T>(opt.long_rows, opt.long_cols, opt.long_row_nnz, opt.seed);
   }
   return sparse::poisson_2d<T>(opt.poisson_n);
 }
 
 template <typename T>
-sparse::MatrixStats run_precision(const Options& opt, const ImplSelection& sel,
-                                  std::ofstream& csv, int threads,
-                                  std::vector<sparse::BenchmarkRecord>* records) {
+sparse::MatrixStats run_precision(Options& opt, const ImplSelection& sel, std::ofstream& csv,
+                                  int threads, std::vector<sparse::BenchmarkRecord>* records) {
   const auto matrix = build_matrix<T>(opt);
   const auto stats = sparse::characterize_csr(matrix);
+  const std::string fingerprint = sparse::csr_fingerprint(matrix);
+  if constexpr (std::is_same_v<T, float>) {
+    opt.csr_fingerprint_fp32 = fingerprint;
+  } else {
+    opt.csr_fingerprint_fp64 = fingerprint;
+  }
+  if (!opt.matrix_file_sha256.empty()) {
+    opt.matrix_checksum = opt.matrix_file_sha256;
+  } else {
+    opt.matrix_checksum = fingerprint;
+  }
   const auto x = sparse::deterministic_vector<T>(matrix.ncols(), opt.seed + 1u);
   std::cout << "Matrix " << opt.matrix_name << " precision=" << sparse::precision_name<T>()
             << " nrows=" << matrix.nrows() << " ncols=" << matrix.ncols()
@@ -422,7 +529,8 @@ sparse::MatrixStats run_precision(const Options& opt, const ImplSelection& sel,
 
 int main(int argc, char** argv) {
   try {
-    const Options opt = parse_args(argc, argv);
+    Options opt = parse_args(argc, argv);
+    finalize_options(opt);
     if (opt.precision != "fp32" && opt.precision != "fp64" && opt.precision != "both") {
       throw sparse::SparseError("precision must be fp32, fp64 or both");
     }

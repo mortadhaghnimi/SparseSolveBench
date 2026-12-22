@@ -14,6 +14,11 @@ smallest FP64 kernel median on BCSSTK14 (0.009824 ms) and thread-per-row had
 the smallest FP64 kernel median on Poisson n=256 (0.01112 ms). Those rankings
 are specific to that revision, those inputs, and that GPU.
 
+This working tree adds a cross-architecture study targeting SM75 (RTX 8000),
+SM80 (A100), and SM90 (H100). No A100 or H100 timings are recorded in this
+repository, and the new kernels have not been remeasured here. Cross-GPU
+rankings are therefore not claimed.
+
 Minimal CPU reproduction:
 
 ```bash
@@ -85,11 +90,17 @@ CUDA builds need the CUDA toolkit, including cuSPARSE. On Windows, CUDA
 compilation requires the MSVC toolchain.
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES="75;80;90"
 cmake --build build --parallel
 ./build/cpp/sparse_gpu_tests
 ./build/cpp/spmv_benchmark --bcsstk14 --precision both --impl all --csv results/spmv/bcsstk14.csv
 ```
+
+`CMAKE_CUDA_ARCHITECTURES` is configurable. The default CUDA fat binary is
+`75;80;90`. Use a single native architecture when measuring one GPU, for
+example `-DCMAKE_CUDA_ARCHITECTURES=75` on RTX 8000, `80` on A100, or `90` on
+H100. Add `70` if a V100 build is required. The compiled list is recorded in
+the benchmark sidecar as `cuda_architectures`.
 
 GitHub-hosted CI does not run GPU tests. GPU validation is local or on a
 cluster. See [Clipper validation](reports/clipper_validation.md).
@@ -104,10 +115,11 @@ python scripts/download_matrices.py --dest data/matrices
 ## Correctness tests
 
 CPU tests cover known products, empty rows, irregular rows, rectangular
-matrices, unsorted columns, duplicates, deterministic random inputs, invalid
-CSR data, malformed Matrix Market files, Poisson overflow guards, serial and
-OpenMP agreement with the reference, BCSSTK14, NaN/Inf comparison failures,
-and aliasing rejection.
+matrices, unsorted columns, duplicates, deterministic random inputs, skewed and
+long-row generators, SHA-256 checksums, invalid CSR data, malformed Matrix
+Market files, Poisson overflow guards, serial and OpenMP agreement with the
+reference, BCSSTK14, adaptive dispatch cases, NaN/Inf comparison failures, and
+aliasing rejection.
 
 GPU tests, when a CUDA device is present, execute every GPU backend, including
 zero-nnz custom kernels, and compare against the CPU reference and the other
@@ -153,7 +165,70 @@ The current cuSPARSE kernel path no longer calls `cusparseSetStream` inside
 handle. Those methodology changes mean new timings should not be mixed with
 the historical CSVs without stating the revision.
 
-Sidecar metadata is written next to the CSV as `<csv>.meta.json`.
+Sidecar metadata is written next to the CSV as `<csv>.meta.json`. Each sidecar
+records the run ID, suite role, Git SHA, dirty state captured at configure
+time, CPU, OpenMP threads, CUDA runtime and driver versions, compiled CUDA
+architectures, GPU model, compute capability, matrix checksum, and benchmark
+parameters.
+
+Matrix Market inputs are checksummed with SHA-256 of the file. Synthetic
+matrices are checksummed with a little-endian CSR fingerprint. FP32 and FP64
+fingerprints are stored separately.
+
+## Cross-architecture study
+
+The suite in [data/experiments/cross_arch_suite.json](data/experiments/cross_arch_suite.json)
+keeps tuning and held-out cases separate:
+
+- Tuning: BCSSTK14, Poisson n=256, and one irregular random matrix.
+- Held-out: Poisson n=512, additional random seeds, a skewed row distribution,
+  a long-row matrix, and optional public matrices `nos5`, `west0479`, `ash219`,
+  `bcsstk13`, `gemat11`, and `bcsstk17`.
+
+Adaptive dispatch still uses the mapping-based thresholds. Those thresholds
+were not fitted on the evaluation matrices. After a measured run, analysis
+reports adaptive regret as the adaptive kernel median divided by the fastest
+measured custom kernel on the same run. It also lists cases where cuSPARSE has
+the strictly smallest kernel median.
+
+Independent repeats use distinct run IDs. Architecture-specific output stays
+under `results/spmv/cross_arch/<gpu-label>/`. Analysis refuses a cross-GPU
+comparison until at least two measured GPU identities are present.
+
+```bash
+python scripts/download_matrices.py --dest data/matrices
+python scripts/run_cross_arch_suite.py --benchmark ./build/cpp/spmv_benchmark \
+  --output-dir results/spmv/cross_arch/local --gpu-label local --runs 3
+python scripts/analyze_cross_arch.py --input results/spmv/cross_arch/local \
+  --output-dir results/spmv/cross_arch/local/analysis
+```
+
+On Slurm, request the GPU resource at submit time:
+
+```bash
+export CUDA_ARCHITECTURES=75
+export GPU_LABEL=rtx8000
+sbatch --account="$ACCOUNT" --partition="$PARTITION" --gres="${GPU_GRES:-gpu:1}" \
+       --time="$TIME_LIMIT" --cpus-per-task=4 --export=ALL \
+       scripts/slurm_cross_arch_spmv.sbatch
+```
+
+Use `CUDA_ARCHITECTURES=80` / `GPU_LABEL=a100` or `90` / `h100` only on a node
+that actually has that GPU. A100 support is a compile target. It is not a
+recorded result.
+
+## Compute Sanitizer
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=75
+cmake --build build --parallel
+bash scripts/run_compute_sanitizer.sh
+```
+
+The sanitizer script runs GPU correctness tests under memcheck and racecheck,
+then short Poisson, skewed, and long-row benchmarks under memcheck. It requires
+a CUDA-enabled build, `compute-sanitizer` on `PATH`, and a visible NVIDIA GPU.
+A skipped GPU test is treated as a failure.
 
 ## Recorded results
 
@@ -209,6 +284,8 @@ Earlier RTX 8000 files remain in
 [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv).
 
 No new GPU performance numbers are claimed for the current working tree.
+RTX 8000 remeasurement of the current kernels, A100 measurement, and H100
+measurement remain pending.
 
 ## Profiling workflow
 
@@ -226,6 +303,8 @@ collected. See [reports/performance_analysis.md](reports/performance_analysis.md
 - Historical GPU results cover two matrices, one serial CPU reference, and one GPU.
 - The current workstation used for this revision has no CUDA toolkit, so CUDA
   compilation and GPU execution remain unverified here.
+- Cross-architecture coverage currently exists as build and experiment
+  infrastructure. SM80 and SM90 have not been measured in this repository.
 - The adaptive dispatch rule is a heuristic and can lose.
 - The kernel generator emits only two lane mappings.
 - Estimated bandwidth from `scripts/analyze_spmv_results.py` is an algorithmic
@@ -302,7 +381,8 @@ figures/                Generated plots
 reports/                Mathematical, SpMV, and validation notes
 cpp/                    C++/CUDA CSR library, tests and SpMV benchmark
 data/matrices/          Matrix manifest, characterization, and BCSSTK14
-scripts/                Download, generation, profiling, Slurm, sanitizer
+scripts/                Download, generation, profiling, Slurm, sanitizer, suite
+data/experiments/       Cross-architecture suite manifest
 ```
 
 ## References
