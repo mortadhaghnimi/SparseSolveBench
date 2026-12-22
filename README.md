@@ -6,22 +6,22 @@ A reproducible benchmark of sparse linear solvers and preconditioners for two-di
 
 Built with Python, NumPy and SciPy. The focus is on interpreting solver behavior and reproducing the measurements on a local machine.
 
-The repository also contains a C++17 CSR SpMV stack with custom CUDA kernels, a cuSPARSE generic-API reference, and CPU/GPU correctness checks. Recorded measurements for two cases are summarized below.
+The repository also contains a C++17 CSR SpMV stack with custom CUDA kernels, a cuSPARSE generic-API reference, and CPU/GPU correctness checks. The latest recorded measurements are summarized below.
 
 ## C++/CUDA SpMV summary
 
-The committed files [results/spmv/bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and [results/spmv/poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv) report median times from the Quadro RTX 8000 and a serial CPU SpMV reference on an Intel Xeon Gold 6230 on the same node. Kernel, resident and per-call timings use 10 warm-up iterations and 50 repeats. One-shot timing uses 1 warm-up and 50 repeats. Every recorded row has `correctness_passed=1`.
+The latest files [results/spmv/rtx8000_207ca26/bcsstk14.csv](results/spmv/rtx8000_207ca26/bcsstk14.csv) and [results/spmv/rtx8000_207ca26/poisson256.csv](results/spmv/rtx8000_207ca26/poisson256.csv) report median times from commit `207ca26` on a Quadro RTX 8000 and a serial CPU SpMV reference on an Intel Xeon Gold 6230 on the same node. Kernel, resident and per-call timings use 10 warm-up iterations and 50 repeats. One-shot timing uses 1 warm-up and 50 repeats. Every recorded row has `correctness_passed=1`.
 
-Kernel speedup below is the serial CPU reference median divided by the GPU `kernel_event` median. That ratio compares a host CPU SpMV with a device-resident CUDA or cuSPARSE kernel. Kernel speedup is a device-resident kernel comparison. The CPU timing is a serial correctness reference.
+Kernel speedup below is the serial CPU reference median divided by the GPU `kernel_event` median. That ratio compares a host CPU SpMV with a device-resident CUDA or cuSPARSE kernel. It is a kernel-only comparison. Host-visible latency is reported separately.
 
 | Case | Precision | Fastest recorded kernel | Kernel median (ms) | Kernel speedup vs CPU reference | cuSPARSE kernel median (ms) |
 | --- | --- | --- | ---: | ---: | ---: |
-| BCSSTK14, 1806 × 1806, nnz 63454 | FP64 | warp-per-row | 0.008544 | 16.73× | 0.016384 |
-| Poisson n=256, 65536 × 65536, nnz 326656 | FP64 | thread-per-row | 0.011872 | 66.51× | 0.025024 |
+| BCSSTK14, 1806 × 1806, nnz 63454 | FP64 | warp-per-row | 0.009824 | 12.59× | 0.016432 |
+| Poisson n=256, 65536 × 65536, nnz 326656 | FP64 | thread-per-row | 0.01112 | 64.73× | 0.025408 |
 
-Host-visible latency is larger. For Poisson n=256 FP64, thread-per-row `per_call_wall` is 0.113741 ms, including H2D of `x`, SpMV and D2H of `y` with the matrix resident. The corresponding `oneshot_wall` median is 2.0261 ms. One-shot timing uses 1 warm-up and 50 repeats, and includes allocation, matrix upload and the output copy; that cold-start time is slower than the serial CPU reference median of 0.789564 ms.
+The serial CPU reference medians for those FP64 cases are 0.123698 ms on BCSSTK14 and 0.719818 ms on Poisson n=256. Host-visible latency is larger than the kernel time. For Poisson n=256 FP64, thread-per-row `per_call_wall` is 0.11374 ms, including H2D of `x`, SpMV and D2H of `y` with the matrix resident. That per-call median is still faster than the CPU reference. The corresponding `oneshot_wall` median is 2.04002 ms. One-shot timing uses 1 warm-up and 50 repeats, and includes allocation, matrix upload and the output copy; that cold-start time is slower than the serial CPU reference.
 
-These two cases do not establish performance on other sparsity patterns or devices. Full kernel, resident, per-call and one-shot tables are in [Recorded GPU results](#recorded-gpu-results). BCSSTK14 is taken from the NIST Matrix Market archive; see [data/matrices/README.md](data/matrices/README.md).
+These two cases do not establish performance on other sparsity patterns or devices. Full kernel, resident, per-call and one-shot tables are in [Recorded GPU results](#recorded-gpu-results). Earlier RTX 8000 CSVs remain in [bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv). BCSSTK14 is taken from the NIST Matrix Market archive; see [data/matrices/README.md](data/matrices/README.md).
 
 ## Results at a glance
 
@@ -80,7 +80,8 @@ The benchmark writes outputs under `results/` and may overwrite the checked-in m
 - [Variable-coefficient results](results/variable_diffusion.csv) and [experiment notes](reports/variable_diffusion.md)
 - [Technical report](reports/technical_report.md) and [final review](FINAL_REVIEW.md)
 - [Time breakdown](figures/convdiff_time_breakdown.png) and [Poisson iterations](figures/poisson_iterations.png)
-- [BCSSTK14 SpMV timings](results/spmv/bcsstk14_timed_v2.csv) and [Poisson n=256 SpMV timings](results/spmv/poisson256_timed_v2.csv)
+- Latest SpMV timings: [BCSSTK14](results/spmv/rtx8000_207ca26/bcsstk14.csv) and [Poisson n=256](results/spmv/rtx8000_207ca26/poisson256.csv) from commit `207ca26`
+- Historical SpMV timings: [BCSSTK14 v2](results/spmv/bcsstk14_timed_v2.csv) and [Poisson n=256 v2](results/spmv/poisson256_timed_v2.csv)
 
 The baseline timings were collected on a four-core Windows laptop under concurrent CPU load. Baseline total time is the sum of independently measured median setup and solve times. ILU setup includes conversion to CSC. The variable-coefficient timings use a separate procedure and should not be compared directly with the baseline timings.
 
@@ -170,51 +171,55 @@ CSV rows include device name, implementation, precision, dimensions, nnz, correc
 
 ### Recorded GPU results
 
-The tables below use the median times in [bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv). Kernel, resident and per-call timings used 10 warm-up iterations and 50 timed repeats on a Quadro RTX 8000. One-shot timing uses 1 warm-up and 50 repeats. The CPU reference ran on an Intel Xeon Gold 6230 on the same node. Kernel speedup is the serial CPU reference median divided by the GPU `kernel_event` median for the same matrix and precision. CPU times are host-clock measurements of the unoptimized reference SpMV; GPU kernel times are CUDA events.
+The tables below use the median times in [results/spmv/rtx8000_207ca26/bcsstk14.csv](results/spmv/rtx8000_207ca26/bcsstk14.csv) and [results/spmv/rtx8000_207ca26/poisson256.csv](results/spmv/rtx8000_207ca26/poisson256.csv). Kernel, resident and per-call timings used 10 warm-up iterations and 50 timed repeats on a Quadro RTX 8000. One-shot timing uses 1 warm-up and 50 repeats. The CPU reference ran on an Intel Xeon Gold 6230 on the same node. Kernel speedup is the serial CPU reference median divided by the GPU `kernel_event` median for the same matrix and precision. CPU times are host-clock measurements of the serial reference SpMV. GPU kernel times are CUDA events and exclude transfers.
 
-| Matrix | Precision | Implementation | Kernel median (ms) | Speedup vs CPU reference |
+| Matrix | Precision | Implementation | Kernel median (ms) | Kernel speedup vs CPU reference |
 | --- | --- | --- | ---: | ---: |
-| BCSSTK14 | FP32 | CPU | 0.146557 | 1.00× |
-| BCSSTK14 | FP32 | thread-per-row | 0.015824 | 9.26× |
-| BCSSTK14 | FP32 | warp-per-row | 0.006192 | 23.67× |
-| BCSSTK14 | FP32 | cuSPARSE | 0.014336 | 10.22× |
-| BCSSTK14 | FP64 | CPU | 0.142917 | 1.00× |
-| BCSSTK14 | FP64 | thread-per-row | 0.018912 | 7.56× |
-| BCSSTK14 | FP64 | warp-per-row | 0.008544 | 16.73× |
-| BCSSTK14 | FP64 | cuSPARSE | 0.016384 | 8.72× |
-| Poisson n=256 | FP32 | CPU | 0.816184 | 1.00× |
-| Poisson n=256 | FP32 | thread-per-row | 0.008768 | 93.09× |
-| Poisson n=256 | FP32 | warp-per-row | 0.038128 | 21.41× |
-| Poisson n=256 | FP32 | cuSPARSE | 0.019184 | 42.55× |
-| Poisson n=256 | FP64 | CPU | 0.789564 | 1.00× |
-| Poisson n=256 | FP64 | thread-per-row | 0.011872 | 66.51× |
-| Poisson n=256 | FP64 | warp-per-row | 0.090112 | 8.76× |
-| Poisson n=256 | FP64 | cuSPARSE | 0.025024 | 31.55× |
+| BCSSTK14 | FP32 | CPU | 0.124862 | 1.00× |
+| BCSSTK14 | FP32 | thread-per-row | 0.016064 | 7.77× |
+| BCSSTK14 | FP32 | warp-per-row | 0.00624 | 20.01× |
+| BCSSTK14 | FP32 | cuSPARSE | 0.014336 | 8.71× |
+| BCSSTK14 | FP64 | CPU | 0.123698 | 1.00× |
+| BCSSTK14 | FP64 | thread-per-row | 0.0188 | 6.58× |
+| BCSSTK14 | FP64 | warp-per-row | 0.009824 | 12.59× |
+| BCSSTK14 | FP64 | cuSPARSE | 0.016432 | 7.53× |
+| Poisson n=256 | FP32 | CPU | 0.65247 | 1.00× |
+| Poisson n=256 | FP32 | thread-per-row | 0.008704 | 74.96× |
+| Poisson n=256 | FP32 | warp-per-row | 0.044208 | 14.76× |
+| Poisson n=256 | FP32 | cuSPARSE | 0.01848 | 35.31× |
+| Poisson n=256 | FP64 | CPU | 0.719818 | 1.00× |
+| Poisson n=256 | FP64 | thread-per-row | 0.01112 | 64.73× |
+| Poisson n=256 | FP64 | warp-per-row | 0.124928 | 5.76× |
+| Poisson n=256 | FP64 | cuSPARSE | 0.025408 | 28.33× |
 
 BCSSTK14 is 1806 × 1806 with 63454 CSR nonzeros after symmetric expansion. Poisson n=256 is 65536 × 65536 with 326656 nonzeros. Every recorded row has `correctness_passed=1`.
 
-Kernel speedup is not the host-visible cost of one SpMV call. The same CSVs also record host wall-clock medians:
+Kernel speedup is a device-resident comparison. Host-visible latency is the host wall-clock cost of repeated or cold SpMV. The same CSVs record those medians:
 
 | Matrix | Precision | Implementation | Resident (ms) | Per-call (ms) | One-shot (ms) |
 | --- | --- | --- | ---: | ---: | ---: |
-| BCSSTK14 | FP64 | CPU | 0.142917 | 0.142917 | 0.142917 |
-| BCSSTK14 | FP64 | thread-per-row | 0.0210615 | 0.0371515 | 1.00074 |
-| BCSSTK14 | FP64 | warp-per-row | 0.010642 | 0.0288695 | 0.990852 |
-| BCSSTK14 | FP64 | cuSPARSE | 0.018448 | 0.034608 | 0.993246 |
-| Poisson n=256 | FP64 | CPU | 0.789564 | 0.789564 | 0.789564 |
-| Poisson n=256 | FP64 | thread-per-row | 0.013639 | 0.113741 | 2.0261 |
-| Poisson n=256 | FP64 | warp-per-row | 0.0923585 | 0.187504 | 2.10201 |
-| Poisson n=256 | FP64 | cuSPARSE | 0.0270755 | 0.12683 | 2.0543 |
+| BCSSTK14 | FP64 | CPU reference | 0.123698 | 0.123698 | 0.123698 |
+| BCSSTK14 | FP64 | thread-per-row | 0.0213105 | 0.0377355 | 1.00835 |
+| BCSSTK14 | FP64 | warp-per-row | 0.0115695 | 0.0301235 | 1.0377 |
+| BCSSTK14 | FP64 | cuSPARSE | 0.0185505 | 0.034694 | 1.00525 |
+| Poisson n=256 | FP64 | CPU reference | 0.719818 | 0.719818 | 0.719818 |
+| Poisson n=256 | FP64 | thread-per-row | 0.013114 | 0.11374 | 2.04002 |
+| Poisson n=256 | FP64 | warp-per-row | 0.126882 | 0.228663 | 2.15472 |
+| Poisson n=256 | FP64 | cuSPARSE | 0.027771 | 0.130754 | 2.0729 |
 
-**Resident** time is repeated SpMV after the matrix and vectors are already on the device. **Per-call** time adds H2D of `x` and D2H of `y` with the matrix kept resident. **One-shot** time starts from a cold device state and includes allocation, matrix upload, optional cuSPARSE setup, the SpMV and the output copy. One-shot timing uses 1 warm-up and 50 repeats. On these two matrices, one-shot GPU medians are slower than the serial CPU reference median because setup dominates a single product.
+**Resident** time is repeated SpMV after the matrix and vectors are already on the device. **Per-call** time adds H2D of `x` and D2H of `y` with the matrix kept resident. **One-shot** time starts from a cold device state and includes allocation, matrix upload, optional cuSPARSE setup, the SpMV and the output copy. One-shot timing uses 1 warm-up and 50 repeats. On these two matrices, GPU per-call medians remain faster than the serial CPU reference, while one-shot GPU medians are slower because setup dominates a single product.
 
 Warp-per-row is the fastest recorded kernel on BCSSTK14. Thread-per-row is the fastest recorded kernel on the regular 5-point Poisson matrix. Those rankings are specific to these inputs and this GPU.
 
+Earlier RTX 8000 measurements remain in [bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv). Those historical files keep their original values and are not mixed with the commit `207ca26` tables above.
+
+### Validation note
+
+Clipper validation of commit `207ca26` used CUDA 12.9 and a Quadro RTX 8000. The reported outcome was 89 CPU checks, 60 GPU checks, zero failures, and Compute Sanitizer with 0 errors. The CPU suite reports 91 checks on a CPU-only build because two CUDA-unavailable dispatch checks run only when no GPU backend is present. The copied result directory contains the benchmark CSVs. Test and sanitizer logs were not copied with those CSVs. CUDA 12.9 is recorded here from that validation report; the CSV files themselves store the device name and timings.
+
 ### Numerical verification
 
-The timed runs compared every backend with the CPU reference using the row-magnitude bound above. All 16 rows in the two CSV files report `correctness_passed=1`. For BCSSTK14 FP32, the largest absolute difference is 1536 for thread-per-row; the corresponding `max_rel_error` is 2.84627e-07. That relative value is the absolute difference divided by the row magnitude `sum_k |A_ik * x_k|`, which is large for this matrix. Absolute error alone is therefore not a useful pass/fail test for BCSSTK14.
-
-The GPU unit-test suite contains 60 checks when BCSSTK14 is present. A passing `sparse_gpu_tests` log and a Compute Sanitizer log are not part of the copied result files, so those outcomes are not claimed here. The CUDA toolkit version used for the RTX 8000 runs is likewise not recorded in the CSV files.
+The timed runs compared every backend with the CPU reference using the row-magnitude bound above. All 16 rows in the commit `207ca26` CSV files report `correctness_passed=1`. For BCSSTK14 FP32, the largest absolute difference is 1536 for thread-per-row; the corresponding `max_rel_error` is 2.84627e-07. That relative value is the absolute difference divided by the row magnitude `sum_k |A_ik * x_k|`, which is large for this matrix. Absolute error alone is therefore not a useful pass/fail test for BCSSTK14.
 
 ### Limitations
 
