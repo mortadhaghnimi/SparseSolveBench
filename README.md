@@ -133,7 +133,9 @@ aliasing rejection.
 
 GPU tests, when a CUDA device is present, execute every GPU backend, including
 zero-nnz custom kernels, and compare against the CPU reference and the other
-GPU backends. A zero-nnz cuSPARSE product is defined as a zero fill because
+GPU backends. `--backends custom` and `--backends cusparse` restrict that
+suite to one backend group. Empty, skewed, long-row, and nondefault-stream
+cases remain in every group. A zero-nnz cuSPARSE product is defined as a zero fill because
 this project does not construct a cuSPARSE SpMV plan for a structurally empty
 matrix. Skipped GPU tests return code 77. CTest treats that skip as a
 non-failure. The Slurm job treats the same skip as a failure.
@@ -254,7 +256,16 @@ bash scripts/run_compute_sanitizer.sh
 The sanitizer script runs GPU correctness tests under memcheck and racecheck,
 then short Poisson, skewed, and long-row benchmarks under memcheck. It requires
 a CUDA-enabled build, `compute-sanitizer` on `PATH`, and a visible NVIDIA GPU.
-A skipped GPU test is treated as a failure.
+A skipped GPU test is treated as a failure. Raw sanitizer logs are kept, and
+racecheck error/warning counts are written next to those logs.
+
+GPU tests accept `--backends all|custom|cusparse`. The default remains the full
+suite. Use `--backends custom` or `--backends cusparse` to racecheck one group
+at a time. Clipper commands for split racecheck on RTX 8000, H100 NVL, and
+Tesla V100S are in [reports/clipper_validation.md](reports/clipper_validation.md).
+Quoted racecheck excerpts are summarized in
+[reports/racecheck_investigation.md](reports/racecheck_investigation.md).
+cuSPARSE warnings are reported as recorded.
 
 ## Recorded results
 

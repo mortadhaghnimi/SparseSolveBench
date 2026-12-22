@@ -238,3 +238,32 @@ sbatch --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \
   --cpus-per-task=4 --time=04:00:00 --export=ALL \
   scripts/slurm_gpu_benchmark.sbatch
 ```
+
+## Racecheck by backend group
+
+Each job uses one GPU, runs custom CUDA backends and cuSPARSE as separate
+racecheck processes, keeps the raw logs, and writes hazard/error/warning
+counts. Do not start a nested `srun` inside an existing GPU step. Do not
+suppress hazards.
+
+```bash
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \
+  --cpus-per-task=4 --time=04:00:00 \
+  --export=ALL,GPU_LABEL=rtx8000,CUDA_ARCHITECTURES=75,BACKEND_GROUP=all \
+  scripts/slurm_racecheck.sbatch
+
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:nvidia_h100_nvl:1 \
+  --cpus-per-task=4 --time=04:00:00 \
+  --export=ALL,GPU_LABEL=h100,CUDA_ARCHITECTURES=90,BACKEND_GROUP=all \
+  scripts/slurm_racecheck.sbatch
+
+sbatch --account=rafiqr --partition=short-gpu --gres=gpu:tesla_v100s:1 \
+  --cpus-per-task=4 --time=04:00:00 \
+  --export=ALL,GPU_LABEL=v100s,CUDA_ARCHITECTURES=70,BACKEND_GROUP=all \
+  scripts/slurm_racecheck.sbatch
+```
+
+To racecheck one backend group only, set `BACKEND_GROUP=custom` or
+`BACKEND_GROUP=cusparse`. Logs are written under
+`results/spmv/sanitizer/<gpu-label>/`. See
+[racecheck_investigation.md](racecheck_investigation.md).

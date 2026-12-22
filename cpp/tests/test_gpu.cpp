@@ -5,6 +5,7 @@
 #include "sparse/csr_matrix.hpp"
 #include "sparse/generators.hpp"
 #include "sparse/matrix_market.hpp"
+#include "sparse/exception.hpp"
 #include "sparse/matrix_stats.hpp"
 
 #ifdef SPARSE_HAS_CUDA
@@ -12,6 +13,7 @@
 #include <cuda_runtime.h>
 #endif
 
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -30,20 +32,92 @@ namespace {
 
 constexpr int kSkipReturnCode = 77;
 
+enum class BackendGroup { All, Custom, Cusparse };
+
+BackendGroup g_backend_group = BackendGroup::All;
+
 std::string data_path(const std::string& name) {
   return std::string(SPARSE_TEST_DATA_DIR) + "/" + name;
+}
+
+const char* backend_group_name(BackendGroup group) {
+  switch (group) {
+    case BackendGroup::All:
+      return "all";
+    case BackendGroup::Custom:
+      return "custom";
+    case BackendGroup::Cusparse:
+      return "cusparse";
+  }
+  return "unknown";
+}
+
+bool include_custom_backends() {
+  return g_backend_group == BackendGroup::All || g_backend_group == BackendGroup::Custom;
+}
+
+bool include_cusparse_backend() {
+  return g_backend_group == BackendGroup::All || g_backend_group == BackendGroup::Cusparse;
+}
+
+std::vector<sparse::Backend> selected_backends() {
+  std::vector<sparse::Backend> backends;
+  if (include_custom_backends()) {
+    backends.push_back(sparse::Backend::CudaThreadPerRow);
+    backends.push_back(sparse::Backend::CudaWarpPerRow);
+    backends.push_back(sparse::Backend::CudaShortRows);
+    backends.push_back(sparse::Backend::CudaAdaptive);
+    backends.push_back(sparse::Backend::CudaGeneratedLpr8);
+    backends.push_back(sparse::Backend::CudaGeneratedLpr16);
+  }
+  if (include_cusparse_backend()) {
+    backends.push_back(sparse::Backend::Cusparse);
+  }
+  return backends;
+}
+
+void print_help() {
+  std::cout
+      << "Usage: sparse_gpu_tests [--backends all|custom|cusparse]\n"
+      << "  default / --backends all       Run custom CUDA backends and cuSPARSE\n"
+      << "  --backends custom              Run custom CUDA backends only\n"
+      << "  --backends cusparse            Run cuSPARSE only\n";
+}
+
+BackendGroup parse_args(int argc, char** argv) {
+  BackendGroup group = BackendGroup::All;
+  for (int i = 1; i < argc; ++i) {
+    const std::string arg = argv[i];
+    if (arg == "--help" || arg == "-h") {
+      print_help();
+      std::exit(0);
+    }
+    if (arg == "--backends") {
+      if (i + 1 >= argc) {
+        throw sparse::SparseError("missing value for --backends");
+      }
+      const std::string value = argv[++i];
+      if (value == "all") {
+        group = BackendGroup::All;
+      } else if (value == "custom") {
+        group = BackendGroup::Custom;
+      } else if (value == "cusparse") {
+        group = BackendGroup::Cusparse;
+      } else {
+        throw sparse::SparseError("backends must be all, custom or cusparse");
+      }
+      continue;
+    }
+    throw sparse::SparseError("unknown argument: " + arg);
+  }
+  return group;
 }
 
 template <typename T>
 void compare_backends(const sparse::CsrMatrix<T>& matrix, const std::vector<T>& x,
                       T atol, T rtol, const std::string& label) {
   const auto y_cpu = sparse::cpu_spmv(matrix, x);
-  const sparse::Backend backends[] = {
-      sparse::Backend::CudaThreadPerRow, sparse::Backend::CudaWarpPerRow,
-      sparse::Backend::CudaShortRows,    sparse::Backend::CudaAdaptive,
-      sparse::Backend::CudaGeneratedLpr8, sparse::Backend::CudaGeneratedLpr16,
-      sparse::Backend::Cusparse};
-  for (sparse::Backend backend : backends) {
+  for (sparse::Backend backend : selected_backends()) {
     std::vector<T> y_gpu;
     sparse::spmv(backend, matrix, x, y_gpu);
     const auto report = sparse::compare_spmv(matrix, x, y_cpu, y_gpu, atol, rtol);
@@ -113,26 +187,47 @@ void run_precision_suite() {
   sparse_test::begin("gpu_zero_nnz_" + tag);
   sparse::CsrMatrix<T> zero(3, 3, {0, 0, 0, 0}, {}, {});
   compare_backends(zero, {T(1), T(2), T(3)}, atol, rtol, "zero_nnz");
-  std::cout << "  executed device kernels for zero-nnz custom backends; "
-               "cuSPARSE uses the documented empty-matrix zero fill\n";
+  if (include_custom_backends()) {
+    std::cout << "  executed device kernels for zero-nnz custom backends";
+    if (include_cusparse_backend()) {
+      std::cout << "; cuSPARSE uses the documented empty-matrix zero fill";
+    }
+    std::cout << "\n";
+  } else {
+    std::cout << "  cuSPARSE uses the documented empty-matrix zero fill\n";
+  }
   sparse_test::pass();
 
   sparse_test::begin("gpu_nondefault_stream_" + tag);
   sparse::CsrMatrix<T> known_stream(3, 3, {0, 2, 3, 5}, {0, 2, 1, 0, 2},
                                     {T(2), T(1), T(3), T(4), T(5)});
   const auto y_cpu = sparse::cpu_spmv(known_stream, {T(1), T(2), T(3)});
-  std::vector<T> y_gpu;
 #ifdef SPARSE_HAS_CUDA
   cudaStream_t stream = nullptr;
   CHECK(cudaStreamCreate(&stream) == cudaSuccess);
-  sparse::cuda_spmv_host(sparse::Backend::CudaWarpPerRow, known_stream, {T(1), T(2), T(3)},
-                         y_gpu, stream);
+  if (include_custom_backends()) {
+    std::vector<T> y_gpu;
+    sparse::cuda_spmv_host(sparse::Backend::CudaWarpPerRow, known_stream, {T(1), T(2), T(3)},
+                           y_gpu, stream);
+    CHECK(sparse::compare_spmv(known_stream, {T(1), T(2), T(3)}, y_cpu, y_gpu, atol, rtol)
+              .passed);
+  }
+  // The default full suite keeps the historical warp-only stream check.
+  // The cuSPARSE-only group still exercises a nondefault stream.
+  if (g_backend_group == BackendGroup::Cusparse) {
+    std::vector<T> y_cusparse;
+    sparse::cuda_spmv_host(sparse::Backend::Cusparse, known_stream, {T(1), T(2), T(3)},
+                           y_cusparse, stream);
+    CHECK(sparse::compare_spmv(known_stream, {T(1), T(2), T(3)}, y_cpu, y_cusparse, atol, rtol)
+              .passed);
+  }
   CHECK(cudaStreamDestroy(stream) == cudaSuccess);
 #else
+  std::vector<T> y_gpu;
   sparse::spmv(sparse::Backend::CudaThreadPerRow, known_stream, {T(1), T(2), T(3)}, y_gpu);
-#endif
   CHECK(sparse::compare_spmv(known_stream, {T(1), T(2), T(3)}, y_cpu, y_gpu, atol, rtol)
             .passed);
+#endif
   sparse_test::pass();
 
   sparse_test::begin("gpu_long_and_empty_" + tag);
@@ -164,7 +259,14 @@ void run_precision_suite() {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+  try {
+    g_backend_group = parse_args(argc, argv);
+  } catch (const std::exception& ex) {
+    std::cerr << "error: " << ex.what() << "\n";
+    return 1;
+  }
+
   if (!sparse::cuda_compiled()) {
     std::cout << "SKIPPED: GPU tests require a CUDA-enabled build.\n";
     return kSkipReturnCode;
@@ -176,6 +278,9 @@ int main() {
   }
 
   std::cout << "CUDA device: " << sparse::cuda_device_name() << "\n";
+  if (g_backend_group != BackendGroup::All) {
+    std::cout << "Backend group: " << backend_group_name(g_backend_group) << "\n";
+  }
   try {
     run_precision_suite<float>();
     run_precision_suite<double>();

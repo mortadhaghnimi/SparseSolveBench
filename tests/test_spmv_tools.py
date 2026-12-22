@@ -186,3 +186,48 @@ def test_clipper_guide_lists_exact_one_gpu_sbatch_commands():
     assert "--gres=gpu:nvidia_h100_nvl:1" in guide
     assert "--gres=gpu:tesla_v100s:1" in guide
     assert "nested srun" in guide.lower() or "Do not start a nested" in guide
+    assert "scripts/slurm_racecheck.sbatch" in guide
+    assert "BACKEND_GROUP=all" in guide
+
+
+def test_gpu_tests_help_lists_backend_groups():
+    candidates = [
+        ROOT / "build-cross-arch" / "cpp" / "sparse_gpu_tests.exe",
+        ROOT / "build-cross-arch" / "cpp" / "sparse_gpu_tests",
+        ROOT / "build" / "cpp" / "sparse_gpu_tests.exe",
+        ROOT / "build" / "cpp" / "sparse_gpu_tests",
+    ]
+    binary = next((path for path in candidates if path.is_file()), None)
+    if binary is None:
+        return
+    completed = subprocess.run(
+        [str(binary), "--help"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "--backends all|custom|cusparse" in completed.stdout
+    assert "custom CUDA backends only" in completed.stdout
+    assert "cuSPARSE only" in completed.stdout
+
+
+def test_summarize_racecheck_reports_counts_without_reclassifying(tmp_path):
+    log = tmp_path / "racecheck.log"
+    log.write_text(
+        "========= Warning: Race reported between Write access at "
+        "void cusparse::csrmv_v3_kernel+0x1\n"
+        "========= RACECHECKSUMMARY: 3 hazards displayed (0 errors, 3 warnings)\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "summary.json"
+    script = ROOT / "scripts" / "summarize_racecheck.py"
+    subprocess.check_call(
+        [sys.executable, str(script), "--log", str(log), "--output", str(output)]
+    )
+    payload = __import__("json").loads(output.read_text(encoding="utf-8"))
+    report = payload["reports"][0]
+    assert report["hazards_displayed"] == 3
+    assert report["errors"] == 0
+    assert report["warnings"] == 3
+    assert report["mentions_cusparse"] is True
+    assert "not treated as false positives" in payload["note"]
