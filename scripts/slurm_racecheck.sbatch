@@ -205,16 +205,24 @@ summary_args=()
 for group in "${groups[@]}"; do
   run_group "${group}"
   summary_args+=(--log "${OUTPUT_DIR}/${group}_racecheck.log")
+  summary_args+=(--exitcode "${OUTPUT_DIR}/${group}_racecheck.exitcode")
 done
 
+set +e
 "${PYTHON}" "${ROOT_DIR}/scripts/summarize_racecheck.py" \
   "${summary_args[@]}" --output "${OUTPUT_DIR}/racecheck_summary.json" \
   | tee "${OUTPUT_DIR}/racecheck_counts.txt"
+summary_status=${PIPESTATUS[0]}
+set -e
 
 echo "Wrote raw racecheck logs and counts under ${OUTPUT_DIR}"
 echo "Hazards and cuSPARSE warnings are reported as recorded; they are not suppressed."
 
 fail=0
+if [[ "${summary_status}" -ne 0 ]]; then
+  echo "racecheck summary parser exited ${summary_status}" >&2
+  fail=1
+fi
 for group in "${groups[@]}"; do
   status="$(cat "${OUTPUT_DIR}/${group}_racecheck.exitcode")"
   if [[ "${status}" -ne 0 ]]; then

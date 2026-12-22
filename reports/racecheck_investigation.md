@@ -1,64 +1,102 @@
 # Compute Sanitizer racecheck investigation
 
-This note records only the racecheck excerpts available in the local Clipper
-terminal session. The full raw logs remain on Clipper under
-`/mnt/home/ghnimim/spmv-sanitizer-logs/`. Those files were not copied into this
-repository, so kernel-level counts below are limited to the quoted summaries
-and the race lines that were grepped locally.
+This note records the split racecheck results collected on Clipper for jobs
+864686 (Quadro RTX 8000), 864687 (H100 NVL), and 864688 (Tesla V100S). The raw
+logs remain on Clipper under
+`results/spmv/sanitizer/<gpu-label>/20261222T061728Z_<jobid>/`. They were not
+copied into this repository.
 
-No hazard is suppressed here. cuSPARSE warnings are reported as recorded and
-are not treated as false positives.
+No hazard is suppressed here. cuSPARSE errors and warnings are reported as
+recorded and are not treated as false positives. Failed racecheck runs keep
+their original nonzero exit codes.
 
-## Observed summaries
+Compute Sanitizer racecheck is a runtime detector for shared-memory data-access
+hazards. NVIDIA documents that the tool currently supports detecting accesses
+to on-chip shared memory. A clean racecheck result is therefore evidence about
+shared-memory hazards, not a complete proof that every global-memory access is
+race-free.
 
-| Job ID | Raw log | Hazards displayed | Errors | Warnings |
-| --- | --- | ---: | ---: | ---: |
-| 864656 | `/mnt/home/ghnimim/spmv-sanitizer-logs/864656/racecheck.log` | 14 | 13 | 1 |
-| 864657 | `/mnt/home/ghnimim/spmv-sanitizer-logs/864657/racecheck.log` | 3 | 0 | 3 |
-| 864658 | `/mnt/home/ghnimim/spmv-sanitizer-logs/864658/racecheck.log` | 3 | 0 | 3 |
+## Recorded split results
 
-The local excerpt does not include `nvidia-smi` output for these three jobs, so
-this note does not assign a GPU model to a job ID.
+| GPU | Job | Backend group | Hazards | Errors | Warnings | Exit code |
+| --- | ---: | --- | ---: | ---: | ---: | ---: |
+| Quadro RTX 8000 | 864686 | custom | 0 | 0 | 0 | 0 |
+| H100 NVL | 864687 | custom | 0 | 0 | 0 | 0 |
+| Tesla V100S | 864688 | custom | 0 | 0 | 0 | 0 |
+| Quadro RTX 8000 | 864686 | cuSPARSE | 14 | 13 | 1 | 1 |
+| H100 NVL | 864687 | cuSPARSE | 3 | 0 | 3 | 1 |
+| Tesla V100S | 864688 | cuSPARSE | 3 | 0 | 3 | 1 |
 
-## What the quoted race lines name
+The summary lines recorded on Clipper used the spaced form:
 
-Every quoted race line from those three logs names
-`cusparse::csrmv_v3_kernel<..., double, ...>` and reports write-write races
-inside that vendor kernel. Examples:
+- `RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)`
+- `RACECHECK SUMMARY: 14 hazards displayed (13 errors, 1 warning)`
+- `RACECHECK SUMMARY: 3 hazards displayed (0 errors, 3 warnings)`
 
-- Job 864656 includes `RACECHECKSUMMARY: 14 hazards displayed (13 errors, 1 warning)`.
-- Jobs 864657 and 864658 each include `RACECHECKSUMMARY: 3 hazards displayed (0 errors, 3 warnings)`.
-
-The quoted excerpts do not name `spmv_thread_per_row_kernel`,
-`spmv_warp_per_row_kernel`, `spmv_short_rows_kernel`, or the generated
-`generated_spmv_lpr8` / `generated_spmv_lpr16` kernels. That absence is not
-proof that the custom kernels are race-free. The earlier jobs ran the mixed
-GPU test suite, so a split racecheck of custom backends versus cuSPARSE is
-still required.
-
-The default GPU tests compare every backend against the CPU reference and
-currently pass when a CUDA device is present. Correctness agreement does not
-clear a racecheck hazard.
+Earlier mixed-suite excerpts used the compact form `RACECHECKSUMMARY`. The
+summary parser accepts both spellings, and it accepts singular `warning` as
+well as plural `warnings`.
 
 ## Custom kernels
 
-The custom SpMV kernels write each output element from one owning lane or
-thread:
+The custom-backend racecheck runs reported 0 hazards and exit code 0 on all
+three GPUs. Those runs executed `sparse_gpu_tests --backends custom`, which
+covers thread-per-row, warp-per-row, short-row, adaptive, and generated
+kernels, including empty, skewed, long-row, and nondefault-stream cases.
 
-- thread-per-row: one thread writes `y[row]`
-- warp-per-row: lane 0 writes `y[row]` after a warp shuffle reduction
-- short-row and generated kernels: the lane-0 owner of each row writes `y[row]`
+The custom kernels write each output from one owning lane or thread and use
+shuffle reductions rather than shared-memory reductions. That design is
+consistent with the recorded custom-kernel racecheck results, and it is not a
+substitute for those results. The custom-kernel findings are separate from the
+cuSPARSE findings below.
 
-Those kernels do not use shared-memory reductions. That design is not a
-substitute for a custom-only racecheck.
+## cuSPARSE
 
-## Split racecheck
+The cuSPARSE-only racecheck runs failed on all three GPUs.
 
-`sparse_gpu_tests --backends custom` runs only the custom CUDA backends.
-`sparse_gpu_tests --backends cusparse` runs only cuSPARSE. The default
-invocation still runs the full suite.
+On the RTX 8000, the grepped race reports are `Error` or `Warning` lines of
+the form `Race reported between Write access` and name
+`cusparse::csrmv_v3_kernel<..., double, ...>`. The RTX cuSPARSE numerical
+tests still passed: 42 checks, 0 failures. Correctness agreement does not
+clear a racecheck hazard.
 
-Use the Slurm commands in [clipper_validation.md](clipper_validation.md) to
-collect separate raw logs for RTX 8000, H100 NVL, and Tesla V100S. Until those
-logs exist in this workspace, custom-kernel racecheck results and per-GPU
-split counts remain pending.
+H100 NVL and Tesla V100S each recorded 3 warnings, 0 errors, and exit code 1.
+Those warnings remain open findings. They are not labeled false positives.
+This note does not assign a kernel name to the H100 or V100S cuSPARSE
+warnings, because the locally quoted greps for those jobs show the summary
+counts rather than the race-report lines.
+
+The earlier mixed-suite jobs 864656, 864657, and 864658 also reported
+cuSPARSE `csrmv_v3_kernel` races, with compact summaries of 14 hazards
+(13 errors, 1 warning) and 3 hazards (0 errors, 3 warnings). Those mixed runs
+did not separate custom kernels from cuSPARSE. The split runs now provide
+that separation.
+
+## Minimal cuSPARSE reproducer
+
+A smaller follow-up run can isolate the vendor path:
+
+```bash
+compute-sanitizer --tool racecheck --error-exitcode 1 \
+  ./build/cpp/sparse_gpu_tests --backends cusparse
+```
+
+An even smaller matrix-level check is:
+
+```bash
+compute-sanitizer --tool racecheck --error-exitcode 1 \
+  ./build/cpp/spmv_benchmark --bcsstk14 --precision fp64 --impl cusparse \
+  --warmup 0 --repeats 1 --csv /tmp/cusparse_racecheck.csv
+```
+
+Keep the raw sanitizer log and the original exit code. Do not add suppressions
+unless a later investigation produces evidence that a specific report is not a
+shared-memory hazard.
+
+## Parser follow-up
+
+The first RTX summary parse printed `hazards=None` because the log used
+`RACECHECK SUMMARY` with singular `1 warning`. That parse failure did not
+change the raw log or the recorded exit code 1. Re-running the updated parser
+on the preserved Clipper logs is sufficient; the GPU jobs do not need to be
+repeated for that parser fix.

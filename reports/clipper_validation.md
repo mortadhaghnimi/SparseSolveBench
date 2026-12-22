@@ -242,9 +242,11 @@ sbatch --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \
 ## Racecheck by backend group
 
 Each job uses one GPU, runs custom CUDA backends and cuSPARSE as separate
-racecheck processes, keeps the raw logs, and writes hazard/error/warning
-counts. Do not start a nested `srun` inside an existing GPU step. Do not
-suppress hazards.
+racecheck processes, keeps the raw logs and original exit codes, and writes
+hazard/error/warning counts. Do not start a nested `srun` inside an existing
+GPU step. Do not suppress hazards. A nonzero sanitizer exit remains a failed
+job. See [racecheck_investigation.md](racecheck_investigation.md) for the
+recorded split results.
 
 ```bash
 sbatch --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \

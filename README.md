@@ -263,9 +263,18 @@ GPU tests accept `--backends all|custom|cusparse`. The default remains the full
 suite. Use `--backends custom` or `--backends cusparse` to racecheck one group
 at a time. Clipper commands for split racecheck on RTX 8000, H100 NVL, and
 Tesla V100S are in [reports/clipper_validation.md](reports/clipper_validation.md).
-Quoted racecheck excerpts are summarized in
+
+Compute Sanitizer racecheck primarily detects shared-memory hazards. Split
+Clipper runs recorded the following results. Custom-kernel racecheck reported
+0 hazards and exit code 0 on the RTX 8000, H100 NVL, and Tesla V100S.
+cuSPARSE racecheck failed on all three GPUs: the RTX 8000 reported 14 hazards,
+13 errors, 1 warning, and exit code 1, with race reports naming
+`cusparse::csrmv_v3_kernel`; H100 NVL and Tesla V100S each reported 3 warnings
+and exit code 1. The RTX cuSPARSE numerical tests still passed with 42 checks
+and 0 failures. Those cuSPARSE findings are recorded as reported and are not
+labeled false positives. Failed racecheck jobs keep their original nonzero
+exit codes. A minimal cuSPARSE-only reproducer is listed in
 [reports/racecheck_investigation.md](reports/racecheck_investigation.md).
-cuSPARSE warnings are reported as recorded.
 
 ## Recorded results
 
@@ -340,9 +349,11 @@ collected. See [reports/performance_analysis.md](reports/performance_analysis.md
 - Historical GPU results cover two matrices, one serial CPU reference, and one GPU.
 - The current workstation used for this revision has no CUDA toolkit, so CUDA
   compilation and GPU execution remain unverified here.
-- Cross-architecture coverage currently exists as build and experiment
-  infrastructure. SM70, SM75 remeasurement, SM80, and SM90 have not been
-  measured in this repository for the current kernels.
+- Cross-architecture performance coverage currently exists as build and
+  experiment infrastructure. SM70, SM75 remeasurement, SM80, and SM90 SpMV
+  timings have not been recorded in this repository for the current kernels.
+- Split racecheck results are recorded in the investigation report. The raw
+  sanitizer logs remain on Clipper and are not committed here.
 - The adaptive dispatch rule is a heuristic and can lose.
 - The kernel generator emits only two lane mappings.
 - Estimated bandwidth from `scripts/analyze_spmv_results.py` is an algorithmic

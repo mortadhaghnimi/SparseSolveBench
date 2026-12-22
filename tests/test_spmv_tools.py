@@ -211,23 +211,107 @@ def test_gpu_tests_help_lists_backend_groups():
     assert "cuSPARSE only" in completed.stdout
 
 
-def test_summarize_racecheck_reports_counts_without_reclassifying(tmp_path):
+def _summarize_racecheck_log(tmp_path, text, exitcode=None):
     log = tmp_path / "racecheck.log"
-    log.write_text(
+    log.write_text(text, encoding="utf-8")
+    output = tmp_path / "summary.json"
+    command = [
+        sys.executable,
+        str(ROOT / "scripts" / "summarize_racecheck.py"),
+        "--log",
+        str(log),
+        "--output",
+        str(output),
+    ]
+    if exitcode is not None:
+        exit_path = tmp_path / "racecheck.exitcode"
+        exit_path.write_text(f"{exitcode}\n", encoding="utf-8")
+        command.extend(["--exitcode", str(exit_path)])
+    subprocess.check_call(command)
+    payload = __import__("json").loads(output.read_text(encoding="utf-8"))
+    return payload, payload["reports"][0]
+
+
+def test_summarize_racecheck_reports_counts_without_reclassifying(tmp_path):
+    payload, report = _summarize_racecheck_log(
+        tmp_path,
         "========= Warning: Race reported between Write access at "
         "void cusparse::csrmv_v3_kernel+0x1\n"
         "========= RACECHECKSUMMARY: 3 hazards displayed (0 errors, 3 warnings)\n",
-        encoding="utf-8",
+        exitcode=1,
     )
-    output = tmp_path / "summary.json"
-    script = ROOT / "scripts" / "summarize_racecheck.py"
-    subprocess.check_call(
-        [sys.executable, str(script), "--log", str(log), "--output", str(output)]
-    )
-    payload = __import__("json").loads(output.read_text(encoding="utf-8"))
-    report = payload["reports"][0]
     assert report["hazards_displayed"] == 3
     assert report["errors"] == 0
     assert report["warnings"] == 3
+    assert report["exitcode"] == 1
     assert report["mentions_cusparse"] is True
     assert "not treated as false positives" in payload["note"]
+
+
+def test_summarize_racecheck_accepts_recorded_summary_strings(tmp_path):
+    cases = [
+        (
+            "========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)\n",
+            0,
+            0,
+            0,
+        ),
+        (
+            "========= RACECHECK SUMMARY: 14 hazards displayed (13 errors, 1 warning)       \n",
+            14,
+            13,
+            1,
+        ),
+        (
+            "========= RACECHECK SUMMARY: 3 hazards displayed (0 errors, 3 warnings)\n",
+            3,
+            0,
+            3,
+        ),
+        (
+            "========= RACECHECKSUMMARY: 14 hazards displayed (13 errors, 1 warning)\n",
+            14,
+            13,
+            1,
+        ),
+        (
+            "========= RACECHECKSUMMARY: 3 hazards displayed (0 errors, 3 warnings)\n",
+            3,
+            0,
+            3,
+        ),
+    ]
+    for index, (text, hazards, errors, warnings) in enumerate(cases):
+        case_dir = tmp_path / f"case{index}"
+        case_dir.mkdir()
+        _, report = _summarize_racecheck_log(case_dir, text)
+        assert report["summary_found"] is True
+        assert report["hazards_displayed"] == hazards
+        assert report["errors"] == errors
+        assert report["warnings"] == warnings
+
+
+def test_summarize_racecheck_preserves_sibling_exitcode(tmp_path):
+    log = tmp_path / "cusparse_racecheck.log"
+    log.write_text(
+        "========= RACECHECK SUMMARY: 14 hazards displayed (13 errors, 1 warning)\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "cusparse_racecheck.exitcode").write_text("1\n", encoding="utf-8")
+    output = tmp_path / "summary.json"
+    subprocess.check_call(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "summarize_racecheck.py"),
+            "--log",
+            str(log),
+            "--output",
+            str(output),
+        ]
+    )
+    payload = __import__("json").loads(output.read_text(encoding="utf-8"))
+    report = payload["reports"][0]
+    assert report["hazards_displayed"] == 14
+    assert report["errors"] == 13
+    assert report["warnings"] == 1
+    assert report["exitcode"] == 1

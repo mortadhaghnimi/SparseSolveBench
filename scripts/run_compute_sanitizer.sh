@@ -54,12 +54,15 @@ fi
 
 summarize_log() {
   local log="$1"
+  local exitcode_file="$2"
   if command -v python3 >/dev/null 2>&1; then
     python3 "${ROOT_DIR}/scripts/summarize_racecheck.py" \
-      --log "${log}" --output "${LOG_DIR}/racecheck_summary.json"
+      --log "${log}" --exitcode "${exitcode_file}" \
+      --output "${LOG_DIR}/racecheck_summary.json"
   else
     python "${ROOT_DIR}/scripts/summarize_racecheck.py" \
-      --log "${log}" --output "${LOG_DIR}/racecheck_summary.json"
+      --log "${log}" --exitcode "${exitcode_file}" \
+      --output "${LOG_DIR}/racecheck_summary.json"
   fi
 }
 
@@ -76,11 +79,20 @@ else
 fi
 race_status=$?
 set -e
-summarize_log "${race_log}"
+race_exitcode_file="${race_log%.log}.exitcode"
+echo "${race_status}" >"${race_exitcode_file}"
+set +e
+summarize_log "${race_log}" "${race_exitcode_file}"
+summary_status=$?
+set -e
 echo "Wrote sanitizer logs under ${LOG_DIR}"
 if [[ "${race_status}" -ne 0 ]]; then
   echo "racecheck reported a failing status; hazards were not suppressed." >&2
   exit "${race_status}"
+fi
+if [[ "${summary_status}" -ne 0 ]]; then
+  echo "racecheck summary parser exited ${summary_status}; raw log kept at ${race_log}" >&2
+  exit "${summary_status}"
 fi
 "${SANITIZER}" --tool memcheck --error-exitcode 1 \
   "${BENCH}" --poisson 32 --precision fp64 --impl all --warmup 1 --repeats 2 \
