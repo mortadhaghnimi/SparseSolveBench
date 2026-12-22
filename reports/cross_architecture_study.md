@@ -1,4 +1,4 @@
-# NVIDIA engineering internship review: Clipper SpMV measurements
+# Cross-architecture CSR SpMV study
 
 This report uses the clean-source Clipper jobs 864716, 864717, and 864718 from
 commit `e2d99332b820333ff0d6cb177d65cd0c2eef1dd5`. Raw CSVs, sidecars,
