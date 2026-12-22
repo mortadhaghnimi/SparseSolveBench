@@ -1,188 +1,136 @@
-# Interview Preparation
+# Developer notes
 
-This document is grounded in the current SparseSolveBench implementation.
-Placeholders mark measurements that have not been collected yet.
+These notes describe implementation choices in SparseSolveBench. They
+complement the [CSR SpMV technical report](spmv_technical_report.md) and the
+[cross-architecture study](cross_architecture_study.md).
 
-## 60-second explanation
+## CSR and Matrix Market
 
-SparseSolveBench is a reproducible sparse linear-algebra project. The Python
-side studies CG and GMRES on 2D PDE matrices. The C++/CUDA side implements CSR
-SpMV: a high-precision CPU reference, compute-only serial and OpenMP CPU
-paths, custom CUDA kernels, generated lane-mapping variants, and a cuSPARSE
-reference. Correctness uses a row-magnitude tolerance. Benchmarks separate
-kernel time from host-visible latency. Historical RTX 8000 results from commit `207ca26` showed warp-per-row fastest
-on BCSSTK14 and thread-per-row fastest on Poisson n=256. Clean-source Clipper
-jobs 864716, 864717, and 864718 measured the current kernels on V100S, RTX
-8000, and H100 NVL from commit `e2d9933`. Earlier jobs 864625, 864626, and
-864627 recorded commit `de7bc6b` on a dirty worktree and remain archived.
-Those held-out results are in
-[nvidia_internship_review.md](nvidia_internship_review.md).
+CSR stores row pointers and is convenient for repeated SpMV. COO stores
+triples and is convenient for assembly and Matrix Market input. Building CSR
+from unsorted COO needs a conversion pass. The loader in
+`cpp/src/matrix_market.cpp` converts Matrix Market input to CSR and can sum
+duplicate entries. Symmetric Matrix Market files are expanded to the full
+stored pattern before that conversion. Storage is defined in
+`cpp/include/sparse/csr_matrix.hpp`.
 
-## Questions
+## SpMV work and traffic
 
-### CSR vs COO
-- Short answer: CSR stores row pointers and is convenient for repeated SpMV.
-  COO stores triples and is convenient for assembly and Matrix Market input.
-- File: `cpp/include/sparse/csr_matrix.hpp`, `cpp/src/matrix_market.cpp`
-- Tradeoff: CSR SpMV is simpler, but building CSR from unsorted COO needs a
-  conversion pass.
-- Follow-up: How does this loader handle symmetric Matrix Market files?
+A CSR SpMV performs \(\Theta(\mathrm{nnz})\) arithmetic and must move CSR
+arrays and vectors. The usual flop count is \(2 \times \mathrm{nnz}\) if a
+multiply-add is counted as two flops. More nonzeros increase both flops and
+bytes. The kernel often remains memory-sensitive: useful SpMV performance is
+often limited by how quickly the kernel can move CSR and vector data. See
+[spmv_technical_report.md](spmv_technical_report.md) for the byte model.
+`scripts/analyze_spmv_results.py` reports both an `x`-once estimate and an
+`x`-gathered estimate. Those figures are algorithmic models, not measured DRAM
+traffic.
 
-### SpMV computational complexity
-- Short answer: work is \(\Theta(\mathrm{nnz})\) arithmetic, plus traffic for
-  CSR arrays and vectors.
-- File: `reports/spmv_technical_report.md`
-- Tradeoff: more nonzeros increase both flops and bytes; the kernel often
-  remains memory-sensitive.
-- Follow-up: Why is \(2 \times \mathrm{nnz}\) the usual flop count?
+## Kernel mappings
 
-### Thread-per-row vs warp-per-row
-- Short answer: thread-per-row assigns one row to one thread. Warp-per-row
-  assigns one row to 32 lanes and reduces inside the warp.
-- File: `cpp/cuda/src/cuda_spmv.cu`
-- Tradeoff: warp-per-row helps long rows and CSR coalescing; short rows waste
-  lanes.
-- Follow-up: What happened on Poisson n=256 in the recorded RTX 8000 CSVs?
+Thread-per-row assigns one row to one thread. Warp-per-row assigns one row to
+32 lanes and reduces inside the warp. Warp-per-row helps long rows and CSR
+coalescing. Short rows waste lanes. Implementations are in
+`cpp/cuda/src/cuda_spmv.cu`.
 
-### Warp divergence
-- Short answer: threads in a warp that take different loop trip counts serialize
-  those paths.
-- File: `cpp/cuda/src/cuda_spmv.cu`
-- Tradeoff: thread-per-row diverges when neighboring rows have different
-  lengths.
-- Follow-up: How do empty rows affect each kernel?
+Threads in a warp that take different loop trip counts serialize those paths.
+Thread-per-row diverges when neighboring rows have different lengths. Empty
+rows still occupy a thread or warp and write \(y_i = 0\). Some GPU empty-matrix
+paths still execute on the device rather than taking a host shortcut.
 
-### Coalesced memory access
-- Short answer: consecutive threads should touch consecutive addresses when
-  possible. Warp-per-row reads consecutive CSR entries with consecutive lanes.
-- File: `cpp/cuda/src/cuda_spmv.cu`
-- Tradeoff: gathers from `x[col_indices[k]]` can still be irregular.
-- Follow-up: Why can two matrices with similar nnz have different bandwidth?
+Consecutive threads should touch consecutive addresses when possible.
+Warp-per-row reads consecutive CSR entries with consecutive lanes. Gathers
+from `x[col_indices[k]]` can still be irregular, so two matrices with similar
+nnz can have different effective bandwidth.
 
-### Occupancy
-- Short answer: occupancy is the fraction of possible warps resident on an SM.
-  It depends on registers, shared memory, and block size.
-- File: `scripts/profile_nsight.sh`
-- Tradeoff: higher occupancy can hide latency, but it is not the only limit.
-- Follow-up: Which Nsight metric would you query first, and how would you check
-  that the metric exists?
+A Python generator emits two deterministic CUDA kernels with 8 or 16 lanes
+per row: `scripts/generate_spmv_kernels.py` and
+`cpp/cuda/src/generated_spmv.cuh`. Generation keeps those variants
+reproducible. It is not a general compiler. CI checks the generated header
+with `scripts/generate_spmv_kernels.py --check`.
 
-### Register pressure
-- Short answer: more live values per thread can reduce occupancy.
-- File: `cpp/cuda/src/cuda_spmv.cu`
-- Tradeoff: a more aggressive kernel can lose occupancy.
-- Follow-up: How would you confirm register-limited occupancy?
+Historical RTX 8000 CSVs from commit `207ca26` recorded warp-per-row as the
+fastest kernel on BCSSTK14 and thread-per-row as the fastest kernel on
+Poisson n=256. Those rankings belong to that revision and methodology. Current
+held-out rankings are in [cross_architecture_study.md](cross_architecture_study.md).
 
-### Memory bandwidth
-- Short answer: useful SpMV performance is often limited by how quickly the
-  kernel can move CSR and vector data.
-- File: `scripts/analyze_spmv_results.py`
-- Tradeoff: an algorithmic byte model is not measured DRAM traffic.
-- Follow-up: Why report both an `x`-once estimate and an `x`-gathered estimate?
+## Occupancy, registers, and profiling
 
-### FP32 vs FP64
-- Short answer: both precisions are implemented. FP64 moves more bytes and
-  usually has lower peak throughput.
-- File: `cpp/include/sparse/types.hpp`
-- Tradeoff: FP32 is cheaper, but residual checks in a solver may still need
-  FP64.
-- Follow-up: Why are the correctness tolerances looser in FP32?
+Occupancy is the fraction of possible warps resident on an SM. It depends on
+registers, shared memory, and block size. Higher occupancy can hide latency,
+but it is not the only limit. More live values per thread can reduce
+occupancy, so a more aggressive kernel can lose occupancy. Confirm
+register-limited occupancy from the compiler resource report or an Nsight
+Compute occupancy section after querying the installed metric names with
+`scripts/profile_nsight.sh --mode metrics`.
 
-### Floating-point non-associativity
-- Short answer: different summation orders can change the rounded result.
-- File: `cpp/include/sparse/compare.hpp`
-- Tradeoff: bitwise equality is the wrong GPU-versus-CPU test.
-- Follow-up: Why normalize by \(\sum_k |A_{ik}x_k|\)?
+No Nsight report is archived in this repository.
 
-### cuSPARSE descriptors
-- Short answer: the generic API uses a handle, CSR sparse-matrix descriptor,
-  dense-vector descriptors, and a workspace buffer.
-- File: `cpp/cuda/src/cusparse_spmv.cu`
-- Tradeoff: descriptor and workspace setup belong outside kernel-only timing.
-- Follow-up: What does the code do when `nnz == 0`?
+## Precision and comparison
 
-### CUDA streams
-- Short answer: a stream is an ordered queue of GPU work. The host SpMV API
-  accepts a stream and synchronizes that stream before copying `y` back.
-- File: `cpp/cuda/src/cuda_spmv.cu`, `cpp/tests/test_gpu.cpp`
-- Tradeoff: streams help overlap, but a later dependent copy still needs a
-  wait.
-- Follow-up: Why do the launch wrappers avoid host synchronization?
+FP32 and FP64 are both implemented; see `cpp/include/sparse/types.hpp`. FP64
+moves more bytes and usually has lower peak throughput. FP32 is cheaper, but
+residual checks in a solver may still need FP64. Correctness tolerances are
+looser in FP32 because the working precision has fewer bits.
 
-### CUDA events vs host clocks
-- Short answer: CUDA events time device work on a stream. Host clocks include
-  launch overhead and synchronization.
-- File: `cpp/bench/gpu_benchmark.cu`
-- Tradeoff: kernel-event time can look much smaller than per-call latency.
-- Follow-up: Which scope should be used for a single SpMV from host memory?
+Floating-point addition is not associative. Different summation orders can
+change the rounded result, so bitwise equality is the wrong GPU-versus-CPU
+test. Comparisons normalize by \(\sum_k |A_{ik}x_k|\) so a small residual
+after cancellation does not fail a correct product. See
+`cpp/include/sparse/compare.hpp`.
 
-### Pinned host memory
-- Short answer: the benchmark uses pinned host buffers for timed vector copies.
-- File: `cpp/bench/gpu_benchmark.cu`
-- Tradeoff: pinned memory can make copies faster, but allocation is more
-  expensive and the memory is not pageable.
-- Follow-up: Which timing scope includes those copies?
+## cuSPARSE, streams, and transfers
 
-### GPU transfer overhead
-- Short answer: H2D of `x` and D2H of `y` can dominate a small SpMV.
-- File: historical CSVs under `results/spmv/rtx8000_207ca26/`
-- Tradeoff: keeping the matrix resident helps iterative solvers more than a
-  one-shot product.
-- Follow-up: Why was Poisson one-shot slower than the serial CPU reference?
+The cuSPARSE generic API uses a handle, CSR sparse-matrix descriptor,
+dense-vector descriptors, and a workspace buffer. Descriptor and workspace
+setup belong outside kernel-only timing. When `nnz == 0`, the project does
+not construct a cuSPARSE SpMV plan and defines the product as a zero fill.
+See `cpp/cuda/src/cusparse_spmv.cu`.
 
-### Benchmark fairness
-- Short answer: compare like with like. Kernel event versus kernel event, and
-  host wall versus host wall. Use a compute-only CPU baseline for new speedups.
-- File: `cpp/bench/spmv_benchmark.cpp`
-- Tradeoff: the historical CSVs used the validation-heavy CPU reference.
-- Follow-up: Why should a failed correctness check abort the benchmark?
+A stream is an ordered queue of GPU work. The host SpMV API accepts a stream
+and synchronizes that stream before copying `y` back. Launch wrappers avoid
+host synchronization so the caller can overlap independent work. A later
+dependent copy still needs a wait. Nondefault-stream cases are in
+`cpp/tests/test_gpu.cpp`.
 
-### OpenMP scheduling
-- Short answer: static scheduling is used for regular rows; dynamic scheduling
-  is used when the longest row is much longer than the mean.
-- File: `cpp/include/sparse/cpu_compute.hpp`
-- Tradeoff: dynamic scheduling can reduce imbalance and add overhead.
-- Follow-up: How is the thread count limited on Slurm?
+CUDA events time device work on a stream. Host clocks include launch overhead
+and synchronization. Kernel-event time can be much smaller than per-call
+latency. A single SpMV from host memory should be judged with
+`per_call_wall` or `oneshot_wall`, not with `kernel_event` alone. Timed scopes
+are implemented in `cpp/bench/gpu_benchmark.cu`.
 
-### Generated kernels
-- Short answer: a Python generator emits two deterministic CUDA kernels with
-  8 or 16 lanes per row.
-- File: `scripts/generate_spmv_kernels.py`, `cpp/cuda/src/generated_spmv.cuh`
-- Tradeoff: generation keeps variants reproducible, but it is not a general
-  compiler.
-- Follow-up: How does CI detect a stale generated header?
+The benchmark uses pinned host buffers for timed vector copies. Pinned memory
+can make copies faster, but allocation is more expensive and the memory is
+not pageable. Those copies appear in `per_call_wall` and `oneshot_wall`.
+H2D of `x` and D2H of `y` can dominate a small SpMV. Keeping the matrix
+resident helps a solver that applies SpMV many times more than a one-shot
+product. Historical RTX 8000 CSVs under `results/spmv/rtx8000_207ca26/` show
+Poisson one-shot times larger than the serial CPU reference median.
 
-### Edge cases
-- Short answer: the tests cover empty rows, zero nnz, rectangular matrices,
-  duplicates, unsorted columns, invalid Matrix Market files, and overflow of
-  Poisson dimensions.
-- File: `cpp/tests/test_cpu.cpp`, `cpp/tests/test_gpu.cpp`
-- Tradeoff: some GPU empty-matrix paths still need device execution rather
-  than a host shortcut.
-- Follow-up: What happens if `x` and `y` are the same buffer?
+## Benchmark protocol
 
-### Debugging with Compute Sanitizer
-- Short answer: memcheck looks for invalid device memory access; racecheck
-  looks for shared-memory races.
-- File: `scripts/run_compute_sanitizer.sh`
-- Tradeoff: sanitizer runs are slower and are not performance measurements.
-- Follow-up: Why should a skipped GPU test fail a sanitizer job?
+Compare like with like: kernel event versus kernel event, and host wall
+versus host wall. New GPU-versus-CPU comparisons should use
+`cpu_serial_compute` or `cpu_openmp_compute`. Historical CSVs used the
+validation-heavy CPU reference. A failed correctness check aborts the
+benchmark. The timed driver is `cpp/bench/spmv_benchmark.cpp`.
 
-## Resume bullet drafts
+OpenMP uses static scheduling for regular rows and dynamic scheduling when
+the longest row is much longer than the mean. Dynamic scheduling can reduce
+imbalance and add overhead. On Slurm, the thread count is capped by
+`SLURM_CPUS_PER_TASK` when that variable is set. See
+`cpp/include/sparse/cpu_compute.hpp`.
 
-Use only after the local review. Do not insert unmeasured speedups.
+## Tests and sanitizers
 
-- Implemented a C++17 CSR SpMV stack with Matrix Market input, a high-precision
-  CPU reference, CUDA thread-per-row and warp-per-row kernels, and a cuSPARSE
-  generic-API reference.
-- Recorded RTX 8000 FP64 kernel medians from commit `207ca26`: BCSSTK14
-  warp-per-row 0.009824 ms and Poisson n=256 thread-per-row 0.01112 ms, with
-  correctness checks passing in the published CSVs.
-- Added compute-only serial and OpenMP CPU SpMV baselines, row-length
-  characterization, and a checksum-verified matrix download manifest.
-- Added short-row and generated 8- and 16-lane CUDA mappings, plus an
-  interpretable adaptive dispatch rule. Clipper held-out FP64 measurements
-  showed that adaptive dispatch often lost to a short-row or generated mapping
-  on irregular matrices, with regret up to 2.0.
-- Built CPU CI for correctness, OpenMP, and sanitizer configurations, and a
-  Slurm workflow that rebuilds from source and fails if GPU tests are skipped.
+CPU and GPU tests cover empty rows, zero nnz, rectangular matrices,
+duplicates, unsorted columns, invalid Matrix Market files, and overflow of
+Poisson dimensions. Aliasing of `x` and `y` is rejected. Tests live in
+`cpp/tests/test_cpu.cpp` and `cpp/tests/test_gpu.cpp`.
+
+Compute Sanitizer memcheck looks for invalid device memory access. Racecheck
+looks for shared-memory races. The driver is
+`scripts/run_compute_sanitizer.sh`. Sanitizer runs are slower and are not
+performance measurements. A skipped GPU test fails a sanitizer job because a
+skip is not a pass. Recorded racecheck failures are in
+[racecheck_investigation.md](racecheck_investigation.md).

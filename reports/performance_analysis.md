@@ -60,7 +60,7 @@ NVL from commit `e2d9933`. Earlier jobs 864625, 864626, and 864627 used commit
 `de7bc6b` on a dirty worktree and remain archived separately. Held-out
 evaluation, adaptive regret, timing scopes, and the cases where setup
 dominates are in
-[nvidia_internship_review.md](nvidia_internship_review.md). Optional public
+[cross_architecture_study.md](cross_architecture_study.md). Optional public
 matrices were not measured. A100 remains unmeasured.
 
 ## What a later profiler run should inspect

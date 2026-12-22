@@ -1,7 +1,8 @@
-# Final Review & Verification Summary — SparseSolveBench
+# Python solver benchmark audit
 
 **Date:** December 18, 2026  
-**Scope:** Senior numerical linear algebra & scientific software audit prior to packaging `SparseSolveBench_SIAM_Final.zip`.
+**Scope:** Verification of the Python CG/GMRES benchmark, CSV schema, and
+reported solver findings.
 
 ---
 
@@ -62,18 +63,11 @@ Executed with `.venv\Scripts\python.exe -m pytest -q` (Python 3.12.10, pytest 9.
 - Timings were collected on a 4-core Windows 11 laptop under concurrent background CPU load (`n_repeats = 3`); the `n=96 → 128` runtime jump reflects both cache-capacity effects and CPU contention.
 - `scipy.sparse.linalg.gmres` executes its Arnoldi loop in Python while `spilu` runs in compiled C (SuperLU), amplifying ILU's apparent speedup over unpreconditioned GMRES compared to a compiled C++/CUDA baseline.
 - Constant-coefficient 2D structured grids only (no variable-coefficient PDEs, 3D grids, AMG/IC, or multi-RHS preconditioner amortization).
-- `spilu` succeeded on all 26 ILU benchmark rows (thanks to threshold partial pivoting); failure handling is verified via `pytest` on singular matrices.
+- `spilu` succeeded on all 26 ILU benchmark rows with threshold partial pivoting; failure handling is verified via `pytest` on singular matrices.
 
 ---
 
-## 6. Two Accurate CV Bullets
-
-- Built **SparseSolveBench**, a reproducible Python/SciPy benchmark evaluating CG and restarted GMRES(50) across 64 configurations of 2D Poisson (up to \(N = 36{,}864\)) and convection–diffusion PDEs (upwind and centered, \(\mathrm{Pe}_h\) up to 15.15) with manufactured solutions, separated setup/solve median timing, and 29 `pytest` verification tests.
-- Quantified preconditioning trade-offs showing Jacobi preserves iteration counts on constant-diagonal 2D stencils while SuperLU ILUTP reduces GMRES(50) iterations from up to 910 to 3–29 (7.0×–39.7× total-time speedup including setup vs. unpreconditioned SciPy GMRES), with factorization taking 46%–86% of tight-ILU runtime and up to 11.9× fill-in.
-
----
-
-## 7. Exact Reproduction Commands
+## 6. Exact Reproduction Commands
 
 ```powershell
 # 1. Create environment and install dependencies (Python >= 3.10)
