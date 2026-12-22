@@ -47,13 +47,13 @@ jobs:
   cpp-cpu:
     name: C++ CPU library
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v6
 
       - name: Configure CPU-only C++ build
-        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF -DSPARSE_ENABLE_OPENMP=ON
 
       - name: Build C++ library, tests and benchmark
         run: cmake --build build --parallel
@@ -62,7 +62,47 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
       - name: Run a small CPU SpMV benchmark smoke test
-        run: ./build/cpp/spmv_benchmark --poisson 16 --precision fp64 --impl cpu --warmup 1 --repeats 3 --csv /tmp/spmv_cpu_smoke.csv
+        run: ./build/cpp/spmv_benchmark --poisson 16 --precision fp64 --impl cpu_serial_compute --warmup 1 --repeats 3 --csv /tmp/spmv_cpu_smoke.csv
 
       - name: Run BCSSTK14 CPU correctness smoke test
-        run: ./build/cpp/spmv_benchmark --bcsstk14 --precision fp64 --impl cpu --warmup 1 --repeats 3 --csv /tmp/spmv_bcsstk14_cpu.csv
+        run: ./build/cpp/spmv_benchmark --bcsstk14 --precision fp64 --impl cpu_reference --warmup 1 --repeats 3 --csv /tmp/spmv_bcsstk14_cpu.csv
+
+      - name: Run compute-only CPU smoke test
+        run: ./build/cpp/spmv_benchmark --poisson 16 --precision fp64 --impl all --warmup 1 --repeats 3 --csv /tmp/spmv_cpu_all.csv
+
+  cpp-cpu-no-openmp:
+    name: C++ CPU library without OpenMP
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Configure CPU-only build without OpenMP
+        run: cmake -S . -B build-noomp -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF -DSPARSE_ENABLE_OPENMP=OFF
+
+      - name: Build
+        run: cmake --build build-noomp --parallel
+
+      - name: Run C++ correctness tests
+        run: ctest --test-dir build-noomp --output-on-failure
+
+  cpp-sanitizers:
+    name: C++ CPU sanitizers
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Configure sanitizer build
+        run: cmake -S . -B build-san -DCMAKE_BUILD_TYPE=Debug -DSPARSE_ENABLE_CUDA=OFF -DSPARSE_ENABLE_SANITIZERS=ON
+
+      - name: Build
+        run: cmake --build build-san --parallel
+
+      - name: Run sanitized CPU tests
+        env:
+          ASAN_OPTIONS: detect_leaks=1
+          UBSAN_OPTIONS: halt_on_error=1
+        run: ctest --test-dir build-san --output-on-failure

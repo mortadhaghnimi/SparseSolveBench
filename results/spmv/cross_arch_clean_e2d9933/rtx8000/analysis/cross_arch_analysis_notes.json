@@ -1,0 +1,45 @@
+{
+  "csv_files": [
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/bcsstk14.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/longrows_512_s20261221.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/poisson256.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/poisson512.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/random_1024_s1.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/random_1024_s2.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/random_1024_s20261221.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/random_1024_s3.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/random_2048_s20261222.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run1_20261222T070105Z/skewed_2048_s20261221.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/bcsstk14.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/longrows_512_s20261221.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/poisson256.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/poisson512.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/random_1024_s1.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/random_1024_s2.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/random_1024_s20261221.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/random_1024_s3.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/random_2048_s20261222.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run2_20261222T070117Z/skewed_2048_s20261221.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/bcsstk14.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/longrows_512_s20261221.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/poisson256.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/poisson512.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/random_1024_s1.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/random_1024_s2.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/random_1024_s20261221.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/random_1024_s3.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/random_2048_s20261222.csv",
+    "/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/rtx8000/rtx8000_run3_20261222T070130Z/skewed_2048_s20261221.csv"
+  ],
+  "gpu_identities": [
+    "Quadro RTX 8000|cc7.5"
+  ],
+  "measured_gpu_identities": [
+    "Quadro RTX 8000|cc7.5"
+  ],
+  "cross_gpu_comparison_allowed": false,
+  "cross_gpu_note": "Cross-GPU tables are omitted until at least two distinct measured GPU identities are present.",
+  "adaptive_regret_definition": "adaptive kernel median / fastest measured custom kernel median on the same run, matrix and precision",
+  "cusparse_win_definition": "cuSPARSE kernel median strictly smaller than every measured custom kernel and adaptive dispatch",
+  "plots": []
+}

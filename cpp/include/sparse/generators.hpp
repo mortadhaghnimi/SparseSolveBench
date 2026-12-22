@@ -50,10 +50,13 @@ CsrMatrix<T> poisson_2d(Index grid_n) {
   }
   const long long grid = static_cast<long long>(grid_n);
   const long long n64 = grid * grid;
-  // 5-point stencil: nnz = 5*n - 4*grid_n. Both n and nnz must fit in Index.
+  // Check n before computing 5*n so a huge grid cannot overflow the nnz product.
+  if (n64 > static_cast<long long>(std::numeric_limits<Index>::max())) {
+    throw SparseError("poisson_2d: grid_n is too large for 32-bit CSR dimensions");
+  }
+  // 5-point stencil: nnz = 5*n - 4*grid_n. n is already known to fit in Index.
   const long long nnz64 = 5 * n64 - 4 * grid;
-  if (n64 > static_cast<long long>(std::numeric_limits<Index>::max()) ||
-      nnz64 > static_cast<long long>(std::numeric_limits<Index>::max())) {
+  if (nnz64 > static_cast<long long>(std::numeric_limits<Index>::max())) {
     throw SparseError("poisson_2d: grid_n is too large for 32-bit CSR dimensions");
   }
   const Index n = static_cast<Index>(n64);
@@ -160,6 +163,60 @@ CsrMatrix<T> random_csr(Index nrows, Index ncols, Index min_nnz_per_row,
     }
   }
   return csr_from_coo(nrows, ncols, rows, cols, values, true);
+}
+
+// Deterministic skewed matrix: the first heavy_rows rows are long, the rest are short.
+template <typename T>
+CsrMatrix<T> skewed_csr(Index nrows, Index ncols, Index short_max_nnz, Index long_nnz,
+                        Index heavy_rows, std::uint32_t seed) {
+  if (nrows < 0 || ncols < 0 || short_max_nnz < 0 || long_nnz < 0 || heavy_rows < 0) {
+    throw SparseError("skewed_csr: dimensions and row lengths must be nonnegative");
+  }
+  if (heavy_rows > nrows) {
+    throw SparseError("skewed_csr: heavy_rows cannot exceed nrows");
+  }
+  const Index short_len = std::min(short_max_nnz, ncols);
+  const Index long_len = std::min(long_nnz, ncols);
+  const long long nnz64 =
+      static_cast<long long>(heavy_rows) * static_cast<long long>(long_len) +
+      static_cast<long long>(nrows - heavy_rows) * static_cast<long long>(short_len);
+  if (nnz64 > static_cast<long long>(std::numeric_limits<Index>::max())) {
+    throw SparseError("skewed_csr: requested nonzeros exceed 32-bit CSR capacity");
+  }
+  std::mt19937 rng(seed);
+  std::uniform_real_distribution<double> value_dist(-1.0, 1.0);
+  std::vector<Index> candidates(static_cast<std::size_t>(std::max(ncols, Index(0))));
+  for (Index j = 0; j < ncols; ++j) {
+    candidates[static_cast<std::size_t>(j)] = j;
+  }
+  std::vector<Index> rows;
+  std::vector<Index> cols;
+  std::vector<T> values;
+  for (Index i = 0; i < nrows; ++i) {
+    const Index len = (ncols == 0) ? 0 : ((i < heavy_rows) ? long_len : short_len);
+    std::shuffle(candidates.begin(), candidates.end(), rng);
+    std::vector<Index> chosen(candidates.begin(), candidates.begin() + len);
+    std::sort(chosen.begin(), chosen.end());
+    for (Index col : chosen) {
+      rows.push_back(i);
+      cols.push_back(col);
+      T value = static_cast<T>(value_dist(rng));
+      if (value == T(0)) {
+        value = T(0.25);
+      }
+      values.push_back(value);
+    }
+  }
+  return csr_from_coo(nrows, ncols, rows, cols, values, true);
+}
+
+// Deterministic long-row matrix. Every row stores min(row_nnz, ncols) entries.
+template <typename T>
+CsrMatrix<T> long_row_csr(Index nrows, Index ncols, Index row_nnz, std::uint32_t seed) {
+  if (nrows < 0 || ncols < 0 || row_nnz < 0) {
+    throw SparseError("long_row_csr: dimensions and row_nnz must be nonnegative");
+  }
+  return skewed_csr<T>(nrows, ncols, row_nnz, row_nnz, nrows, seed);
 }
 
 template <typename T>

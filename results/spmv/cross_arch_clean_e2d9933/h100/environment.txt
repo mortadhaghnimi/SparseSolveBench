@@ -1,0 +1,43 @@
+timestamp_utc=20261222T070045Z
+host=g051.clipper.gvsu.edu
+gpu_label=h100
+cuda_architectures=90
+cpu_threads=4
+independent_runs=3
+root_dir=/mnt/home/ghnimim/SparseSolveBench-clean
+build_dir=/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/build-h100
+output_dir=/mnt/home/ghnimim/spmv-clean-e2d9933-20261222T070032Z/h100
+git_commit=e2d99332b820333ff0d6cb177d65cd0c2eef1dd5
+git_status=0
+CUDA_VISIBLE_DEVICES=0
+OMP_NUM_THREADS=4
+SLURM_JOB_ID=864717
+SLURM_STEP_ID=-5
+SLURM_CPUS_PER_TASK=4
+Tue Dec 22 02:00:46 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H100 NVL                Off |   00000000:41:00.0 Off |                    0 |
+| N/A   26C    P0             57W /  400W |       0MiB /  95830MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:21:03_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+cmake version 3.28.3
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
