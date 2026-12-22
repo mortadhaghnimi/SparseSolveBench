@@ -74,6 +74,7 @@ results/                CSV and JSON outputs
 figures/                Generated plots
 reports/                Mathematical and experimental notes
 cpp/                    C++/CUDA CSR library, tests and SpMV benchmark
+data/matrices/          BCSSTK14 Matrix Market input
 scripts/                Slurm and Compute Sanitizer helpers
 ```
 
@@ -117,28 +118,32 @@ The cuSPARSE path uses `cusparseCreateCsr`, dense vector descriptors and `cuspar
 
 ### Correctness checks
 
-CPU tests cover known products, empty rows, irregular rows, rectangular matrices, unsorted columns, deterministic random cases, invalid CSR inputs, Matrix Market files and zero-sized dimensions. GPU tests compare CPU, both custom kernels and cuSPARSE on the same inputs.
+CPU tests cover known products, empty rows, irregular rows, rectangular matrices, unsorted columns, deterministic random cases, invalid CSR inputs, Matrix Market files, zero-sized dimensions and BCSSTK14. GPU tests compare every GPU backend with the CPU reference on the same inputs, including BCSSTK14.
 
-Comparisons use mixed absolute/relative tolerances:
+The benchmark also verifies each backend against the CPU reference before timing and again after the timed GPU runs. A failed check aborts the run, so timings are not reported for an incorrect product.
+
+SpMV comparisons use a row-magnitude scale:
 
 ```text
-|candidate - reference| <= atol + rtol * |reference|
+|candidate_i - reference_i| <= atol + rtol * sum_k |A_ik * x_k|
 ```
 
 FP64 checks are tighter than FP32 checks because accumulation order differs across CPU, CUDA and cuSPARSE. CPU tests do not require a CUDA device. If GPU tests are built without a visible device, they print `SKIPPED` and return the CTest skip code 77.
 
 ### Benchmark timing
 
-`spmv_benchmark` reports median times after warm-up runs and repeated measurements.
+`spmv_benchmark` uses warm-up runs and repeated trials. Each reported time is a median, with sample standard deviation, minimum and maximum as variability measures.
 
-- CPU: `std::chrono::steady_clock` around the reference SpMV
-- GPU kernel: CUDA events around the SpMV launch, with synchronization
-- GPU H2D: CUDA events around the transfer of `x` after the matrix is already resident
-- GPU D2H: CUDA events around the transfer of `y`
-- GPU end-to-end: CUDA events spanning H2D(`x`) + kernel + D2H(`y`)
-- One-time matrix upload is recorded separately as `matrix_h2d_ms`
+GPU measurements are separated and labeled as follows:
 
-CSV rows include device name, implementation, precision, dimensions, nnz and the timing columns. No speedup is claimed until those measurements have been collected on the target GPU.
+- **`kernel_event`**: CUDA events around the SpMV kernel or `cusparseSpMV` call only. The CSR matrix, `x` and `y` are already on the device. Descriptor setup is outside the timed region.
+- **`resident_wall`**: host `steady_clock` around one resident SpMV plus `cudaDeviceSynchronize`. This is the host-visible cost of repeated SpMV after setup.
+- **`per_call_wall`**: host clock around H2D(`x`) + SpMV + D2H(`y`), with `cudaDeviceSynchronize`. The matrix remains resident. Setup is excluded.
+- **`oneshot_wall`**: host clock around a cold execution that allocates device buffers, uploads the CSR matrix, performs cuSPARSE handle/descriptor/workspace setup when that backend is selected, copies `x`, runs SpMV and copies `y` back.
+
+Pinned host buffers are used for the timed vector transfers. CUDA-event H2D and D2H times are also recorded for the per-call path. CPU timings use the host clock around the reference SpMV; the three GPU wall-clock labels are not applicable and repeat the CPU compute time.
+
+CSV rows include device name, implementation, precision, dimensions, nnz, correctness status, error maxima and the labeled timing columns. Historical Python results under `results/` are not modified. Earlier SpMV CSV files used a different schema and should not be mixed with new measurements. No speedup is claimed until the new measurements have been collected on the target GPU.
 
 ### Build and run
 
@@ -181,7 +186,11 @@ cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-A Matrix Market file can be passed with `--matrix path/to/matrix.mtx`.
+A Matrix Market file can be passed with `--matrix path/to/matrix.mtx`. BCSSTK14 can be selected with `--bcsstk14` when `data/matrices/bcsstk14.mtx` is present.
+
+```bash
+./build/cpp/spmv_benchmark --bcsstk14 --precision both --impl all --csv results/spmv/bcsstk14.csv
+```
 
 ### GPU tests, sanitizer and Slurm
 

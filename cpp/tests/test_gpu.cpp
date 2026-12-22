@@ -6,12 +6,16 @@
 #include "sparse/generators.hpp"
 #include "sparse/matrix_market.hpp"
 
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
 
 #ifndef SPARSE_TEST_DATA_DIR
 #define SPARSE_TEST_DATA_DIR "cpp/tests/data"
+#endif
+#ifndef SPARSE_MATRIX_DIR
+#define SPARSE_MATRIX_DIR "data/matrices"
 #endif
 
 namespace {
@@ -32,7 +36,7 @@ void compare_backends(const sparse::CsrMatrix<T>& matrix, const std::vector<T>& 
   for (sparse::Backend backend : backends) {
     std::vector<T> y_gpu;
     sparse::spmv(backend, matrix, x, y_gpu);
-    const auto report = sparse::compare_vectors(y_cpu, y_gpu, atol, rtol);
+    const auto report = sparse::compare_spmv(matrix, x, y_cpu, y_gpu, atol, rtol);
     CHECK_MSG(report.passed, label + " " + sparse::backend_name(backend) + " " +
                                  sparse::format_error_report(report));
   }
@@ -40,8 +44,9 @@ void compare_backends(const sparse::CsrMatrix<T>& matrix, const std::vector<T>& 
 
 template <typename T>
 void run_precision_suite() {
-  const T atol = std::is_same_v<T, float> ? T(1e-5) : T(1e-12);
-  const T rtol = std::is_same_v<T, float> ? T(1e-4) : T(1e-10);
+  T atol = T(0);
+  T rtol = T(0);
+  sparse::default_spmv_tolerances(&atol, &rtol);
   const std::string tag = sparse::precision_name<T>();
 
   sparse_test::begin("gpu_known_product_" + tag);
@@ -86,6 +91,19 @@ void run_precision_suite() {
   sparse_test::begin("gpu_zero_nnz_" + tag);
   sparse::CsrMatrix<T> zero(3, 3, {0, 0, 0, 0}, {}, {});
   compare_backends(zero, {T(1), T(2), T(3)}, atol, rtol, "zero_nnz");
+  sparse_test::pass();
+
+  sparse_test::begin("gpu_bcsstk14_" + tag);
+  const std::string path = std::string(SPARSE_MATRIX_DIR) + "/bcsstk14.mtx";
+  std::ifstream probe(path);
+  CHECK_MSG(static_cast<bool>(probe), "BCSSTK14 matrix file is required: " + path);
+  if (probe) {
+    const auto bcsstk14 = sparse::load_matrix_market_as<T>(path);
+    CHECK(bcsstk14.nrows() == 1806);
+    CHECK(bcsstk14.nnz() == 63454);
+    const auto xb = sparse::deterministic_vector<T>(bcsstk14.ncols(), 20261221u);
+    compare_backends(bcsstk14, xb, atol, rtol, "bcsstk14");
+  }
   sparse_test::pass();
 }
 

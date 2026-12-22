@@ -87,15 +87,29 @@ void CusparseCsrSpmv<T>::ensure_workspace() {
 }
 
 template <typename T>
-void CusparseCsrSpmv<T>::multiply(const T* x, T* y, cudaStream_t stream) {
+void CusparseCsrSpmv<T>::prepare(const T* x, T* y, cudaStream_t stream) {
   SPARSE_CUSPARSE_CHECK(cusparseSetStream(handle_->get(), stream));
   ensure_vectors(x, y);
   ensure_workspace();
+}
+
+template <typename T>
+void CusparseCsrSpmv<T>::multiply_prepared(cudaStream_t stream) {
+  if (vec_x_ == nullptr || vec_y_ == nullptr || !workspace_queried_) {
+    throw SparseError("cuSPARSE multiply_prepared requires prepare()");
+  }
+  SPARSE_CUSPARSE_CHECK(cusparseSetStream(handle_->get(), stream));
   const T alpha = T(1);
   const T beta = T(0);
   SPARSE_CUSPARSE_CHECK(cusparseSpMV(handle_->get(), CUSPARSE_OPERATION_NON_TRANSPOSE,
                                      &alpha, mat_, vec_x_, &beta, vec_y_, cuda_data_type<T>(),
                                      CUSPARSE_SPMV_ALG_DEFAULT, workspace_));
+}
+
+template <typename T>
+void CusparseCsrSpmv<T>::multiply(const T* x, T* y, cudaStream_t stream) {
+  prepare(x, y, stream);
+  multiply_prepared(stream);
 }
 
 template class CusparseCsrSpmv<float>;

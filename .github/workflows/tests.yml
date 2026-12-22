@@ -63,3 +63,6 @@ jobs:
 
       - name: Run a small CPU SpMV benchmark smoke test
         run: ./build/cpp/spmv_benchmark --poisson 16 --precision fp64 --impl cpu --warmup 1 --repeats 3 --csv /tmp/spmv_cpu_smoke.csv
+
+      - name: Run BCSSTK14 CPU correctness smoke test
+        run: ./build/cpp/spmv_benchmark --bcsstk14 --precision fp64 --impl cpu --warmup 1 --repeats 3 --csv /tmp/spmv_bcsstk14_cpu.csv

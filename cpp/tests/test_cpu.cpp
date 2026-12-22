@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "gpu_benchmark.hpp"
 #include "sparse/backend.hpp"
 #include "sparse/compare.hpp"
 #include "sparse/cpu_spmv.hpp"
@@ -7,12 +8,16 @@
 #include "sparse/matrix_market.hpp"
 
 #include <cmath>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
 
 #ifndef SPARSE_TEST_DATA_DIR
 #define SPARSE_TEST_DATA_DIR "cpp/tests/data"
+#endif
+#ifndef SPARSE_MATRIX_DIR
+#define SPARSE_MATRIX_DIR "data/matrices"
 #endif
 
 namespace {
@@ -196,6 +201,40 @@ void check_generators() {
   sparse_test::pass();
 }
 
+void check_timing_summary() {
+  sparse_test::begin("timing_summary_median_and_variability");
+  const auto stats = sparse::summarize_timings({1.0, 2.0, 3.0, 4.0, 100.0});
+  CHECK(stats.samples == 5);
+  CHECK(stats.median_ms == 3.0);
+  CHECK(stats.min_ms == 1.0);
+  CHECK(stats.max_ms == 100.0);
+  CHECK(stats.mean_ms == 22.0);
+  CHECK(stats.stddev_ms > 0.0);
+  sparse_test::pass();
+}
+
+void check_bcsstk14_cpu() {
+  sparse_test::begin("bcsstk14_cpu_reference");
+  const std::string path = std::string(SPARSE_MATRIX_DIR) + "/bcsstk14.mtx";
+  std::ifstream probe(path);
+  CHECK_MSG(static_cast<bool>(probe), "BCSSTK14 matrix file is required: " + path);
+  if (!probe) {
+    return;
+  }
+  const auto matrix = sparse::load_matrix_market(path);
+  CHECK(matrix.nrows() == 1806);
+  CHECK(matrix.ncols() == 1806);
+  CHECK(matrix.nnz() == 63454);
+  const auto x = sparse::deterministic_vector<double>(matrix.ncols(), 20261221u);
+  const auto y_cpu = sparse::cpu_spmv(matrix, x);
+  const auto y_dense = sparse::dense_spmv(matrix, x);
+  sparse::require_spmv_close(matrix, x, y_cpu, y_dense, "bcsstk14 cpu vs dense walk");
+  const auto report = sparse::verify_against_cpu(sparse::Backend::Cpu, matrix, x);
+  CHECK(report.checked);
+  CHECK(report.passed);
+  sparse_test::pass();
+}
+
 void check_cpu_backend_dispatch() {
   sparse_test::begin("cpu_backend_dispatch");
   CHECK(sparse::backend_available(sparse::Backend::Cpu));
@@ -230,6 +269,8 @@ int main() {
     check_empty_and_zero_dimensions();
     check_matrix_market();
     check_generators();
+    check_timing_summary();
+    check_bcsstk14_cpu();
     check_cpu_backend_dispatch();
   } catch (const std::exception& ex) {
     sparse_test::fail(std::string("unhandled exception: ") + ex.what());

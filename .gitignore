@@ -31,3 +31,4 @@ Testing/
 
 # Local SpMV benchmark output (historical Python results stay tracked)
 /results/spmv/
+/data/matrices/*.gz

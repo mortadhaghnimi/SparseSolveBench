@@ -13,6 +13,10 @@
 #include <string>
 #include <vector>
 
+#ifndef SPARSE_MATRIX_DIR
+#define SPARSE_MATRIX_DIR "data/matrices"
+#endif
+
 namespace {
 
 struct Options {
@@ -34,6 +38,7 @@ void print_help() {
   std::cout
       << "Usage: spmv_benchmark [options]\n"
       << "  --matrix PATH          Matrix Market file\n"
+      << "  --bcsstk14             Use data/matrices/bcsstk14.mtx\n"
       << "  --poisson N            Synthetic 2D Poisson grid (default 64)\n"
       << "  --random ROWS COLS     Deterministic irregular random matrix\n"
       << "  --random-max-nnz K     Max nonzeros per random row (default 16)\n"
@@ -42,7 +47,13 @@ void print_help() {
       << "  --impl all|cpu|cuda_thread_per_row|cuda_warp_per_row|cusparse\n"
       << "  --warmup N             Warm-up iterations (default 5)\n"
       << "  --repeats N            Timed repeats (default 25)\n"
-      << "  --csv PATH             Machine-readable output CSV\n";
+      << "  --csv PATH             Machine-readable output CSV\n"
+      << "\n"
+      << "Every backend is checked against the CPU reference before timing.\n"
+      << "GPU kernel time uses CUDA events. Host wall-clock times cover:\n"
+      << "  resident_wall  repeated SpMV with matrix and vectors resident\n"
+      << "  per_call_wall  H2D(x) + SpMV + D2H(y), matrix resident\n"
+      << "  oneshot_wall   matrix upload + optional cuSPARSE setup + per-call work\n";
 }
 
 Options parse_args(int argc, char** argv) {
@@ -61,6 +72,10 @@ Options parse_args(int argc, char** argv) {
     } else if (arg == "--matrix") {
       opt.matrix_path = need("--matrix");
       opt.matrix_name = opt.matrix_path;
+      opt.poisson_n = 0;
+    } else if (arg == "--bcsstk14") {
+      opt.matrix_path = std::string(SPARSE_MATRIX_DIR) + "/bcsstk14.mtx";
+      opt.matrix_name = "bcsstk14";
       opt.poisson_n = 0;
     } else if (arg == "--poisson") {
       opt.poisson_n = std::stoi(need("--poisson"));
@@ -114,8 +129,12 @@ std::vector<sparse::Backend> selected_backends(const Options& opt) {
 
 void write_csv_header(std::ofstream& out) {
   out << "device,implementation,precision,matrix,nrows,ncols,nnz,warmup,repeats,"
-         "matrix_h2d_ms,h2d_median_ms,h2d_min_ms,kernel_median_ms,kernel_min_ms,"
-         "d2h_median_ms,d2h_min_ms,e2e_median_ms,e2e_min_ms\n";
+         "correctness_passed,max_abs_error,max_rel_error,"
+         "kernel_event_median_ms,kernel_event_stddev_ms,kernel_event_min_ms,kernel_event_max_ms,"
+         "resident_wall_median_ms,resident_wall_stddev_ms,resident_wall_min_ms,resident_wall_max_ms,"
+         "per_call_wall_median_ms,per_call_wall_stddev_ms,per_call_wall_min_ms,per_call_wall_max_ms,"
+         "oneshot_wall_median_ms,oneshot_wall_stddev_ms,oneshot_wall_min_ms,oneshot_wall_max_ms,"
+         "h2d_event_median_ms,h2d_event_stddev_ms,d2h_event_median_ms,d2h_event_stddev_ms\n";
 }
 
 std::string csv_escape(const std::string& text) {
@@ -134,21 +153,38 @@ std::string csv_escape(const std::string& text) {
   return escaped;
 }
 
+void write_stats(std::ofstream& out, const sparse::TimingStats& stats) {
+  out << stats.median_ms << ',' << stats.stddev_ms << ',' << stats.min_ms << ','
+      << stats.max_ms;
+}
+
 void write_csv_row(std::ofstream& out, const sparse::BenchmarkRecord& rec) {
   out << csv_escape(rec.device) << ',' << rec.implementation << ',' << rec.precision << ','
       << csv_escape(rec.matrix_name) << ',' << rec.nrows << ',' << rec.ncols << ',' << rec.nnz
-      << ',' << rec.warmup << ',' << rec.repeats << ',' << rec.matrix_h2d.median_ms << ','
-      << rec.h2d.median_ms << ',' << rec.h2d.min_ms << ',' << rec.kernel.median_ms << ','
-      << rec.kernel.min_ms << ',' << rec.d2h.median_ms << ',' << rec.d2h.min_ms << ','
-      << rec.end_to_end.median_ms << ',' << rec.end_to_end.min_ms << '\n';
+      << ',' << rec.warmup << ',' << rec.repeats << ','
+      << (rec.correctness.passed ? 1 : 0) << ',' << rec.correctness.max_abs_error << ','
+      << rec.correctness.max_rel_error << ',';
+  write_stats(out, rec.kernel_event);
+  out << ',';
+  write_stats(out, rec.resident_wall);
+  out << ',';
+  write_stats(out, rec.per_call_wall);
+  out << ',';
+  write_stats(out, rec.oneshot_wall);
+  out << ',' << rec.h2d_event.median_ms << ',' << rec.h2d_event.stddev_ms << ','
+      << rec.d2h_event.median_ms << ',' << rec.d2h_event.stddev_ms << '\n';
 }
 
 void print_record(const sparse::BenchmarkRecord& rec) {
   std::cout << std::left << std::setw(22) << rec.implementation << std::setw(8)
             << rec.precision << " nrows=" << rec.nrows << " ncols=" << rec.ncols
             << " nnz=" << rec.nnz << " device=\"" << rec.device << "\""
-            << " kernel_median_ms=" << rec.kernel.median_ms
-            << " e2e_median_ms=" << rec.end_to_end.median_ms << "\n";
+            << " correctness=" << (rec.correctness.passed ? "pass" : "fail")
+            << " max_abs=" << rec.correctness.max_abs_error
+            << " kernel_event_median_ms=" << rec.kernel_event.median_ms
+            << " resident_wall_median_ms=" << rec.resident_wall.median_ms
+            << " per_call_wall_median_ms=" << rec.per_call_wall.median_ms
+            << " oneshot_wall_median_ms=" << rec.oneshot_wall.median_ms << "\n";
 }
 
 template <typename T>
@@ -230,6 +266,12 @@ int main(int argc, char** argv) {
       throw sparse::SparseError("failed to open CSV output: " + opt.csv_path);
     }
     write_csv_header(csv);
+
+    std::cout << "Timing labels:\n"
+              << "  kernel_event : CUDA events around SpMV only; matrix and vectors resident\n"
+              << "  resident_wall: host clock around repeated resident SpMV, including sync\n"
+              << "  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident\n"
+              << "  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work\n";
 
     if (opt.precision == "fp32" || opt.precision == "both") {
       run_precision<float>(opt, backends, csv);

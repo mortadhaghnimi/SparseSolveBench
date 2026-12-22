@@ -46,6 +46,8 @@ class CusparseCsrSpmv {
   CusparseCsrSpmv& operator=(const CusparseCsrSpmv&) = delete;
   ~CusparseCsrSpmv();
 
+  void prepare(const T* x, T* y, cudaStream_t stream = nullptr);
+  void multiply_prepared(cudaStream_t stream = nullptr);
   void multiply(const T* x, T* y, cudaStream_t stream = nullptr);
 
  private:
