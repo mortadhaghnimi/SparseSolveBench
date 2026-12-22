@@ -1,19 +1,18 @@
 # SparseSolveBench: Technical Report
 
-**Author:** Prepared for the Gene Golub SIAM Summer School 2027 application  
 **Date:** December 18, 2026  
-**Code & Artifacts:** `src/`, `tests/`, `results/benchmark_results.csv`, `results/environment.json`, `figures/`
+**Code and artifacts:** `src/`, `tests/`, `results/benchmark_results.csv`, `results/environment.json`, `figures/`
 
 ---
 
 ## 1. Objective
 
-SparseSolveBench is a compact, reproducible benchmark comparing sparse iterative linear solvers and preconditioners on two canonical 2D partial differential equation (PDE) discretizations:
+SparseSolveBench compares sparse iterative linear solvers and preconditioners on two 2D partial differential equation (PDE) discretizations:
 
 1. **2D Poisson equation** (symmetric positive definite, SPD) solved with **Conjugate Gradient (CG)** using no preconditioning and Jacobi preconditioning.
 2. **2D convection–diffusion equation** (genuinely nonsymmetric) solved with **restarted GMRES(50)** using no preconditioning, Jacobi, and two incomplete LU (ILU) configurations (`ilu_loose` and `ilu_tight`).
 
-The goal is not to fabricate speedups, but to measure iteration counts, true residuals, discretization errors, memory fill-in, and separate setup vs. solve costs with strict experimental discipline—including documenting cases where preconditioning provides no benefit or slows down execution.
+The reported quantities are iteration counts, true residuals, discretization errors, ILU fill-in, and separate setup versus solve costs. Cases where preconditioning does not reduce iterations or runtime are kept.
 
 ---
 

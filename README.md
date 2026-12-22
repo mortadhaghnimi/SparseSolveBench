@@ -2,38 +2,85 @@
 
 [![Numerical Tests](https://github.com/mortadhaghnimi/SparseSolveBench/actions/workflows/tests.yml/badge.svg)](https://github.com/mortadhaghnimi/SparseSolveBench/actions/workflows/tests.yml)
 
-SparseSolveBench is a reproducible sparse linear-algebra project. The compiled
-core is a C++17 CSR SpMV stack with a high-precision CPU reference,
-compute-only serial and OpenMP CPU paths, custom CUDA kernels, a small
-deterministic kernel generator, and a cuSPARSE generic-API reference. The
-Python side remains a solver and preconditioner study for two-dimensional PDEs.
+SparseSolveBench implements and measures compressed sparse row (CSR) sparse
+matrix-vector multiplication. It also contains a Python study of CG and GMRES
+on manufactured two-dimensional PDE systems. The compiled SpMV code is not a
+complete GPU solver.
 
-Clean-source Clipper jobs 864716, 864717, and 864718 measured the current
-kernels on a Quadro RTX 8000, an NVIDIA H100 NVL, and a Tesla V100S. Those
-jobs recorded commit `e2d9933`, `git_status` porcelain line count 0, and
-`git_worktree=clean`. Held-out FP64 `kernel_event` medians, taken as the
-median of three independent runs, favored a custom backend over cuSPARSE on
-every measured held-out case. Examples: H100 Poisson n=512 thread-per-row
-0.0092160 ms versus cuSPARSE 0.0206400 ms; RTX 8000 Poisson n=512
-thread-per-row 0.0509440 ms versus cuSPARSE 0.0630080 ms; V100S Poisson n=512
-adaptive/short/thread 0.0378880 ms versus cuSPARSE 0.0399200 ms. cuSPARSE won
-two held-out FP64 `per_call_wall` comparisons: H100 random 2048 and H100
-skewed 2048. Those per-call wins are host-visible repeated-call times, not
-kernel times. One-shot GPU times were slower than the same-job
-`cpu_serial_compute` baseline on all 63 held-out FP64 run-cases because setup
-and transfers dominate a single SpMV. Adaptive dispatch often selected
-thread-per-row on short irregular matrices and lost to a short-row or
-generated mapping, with held-out FP64 regret up to 2.0. Details are in
-[reports/nvidia_internship_review.md](reports/nvidia_internship_review.md).
+## CSR SpMV
 
-Earlier Clipper jobs 864625, 864626, and 864627 recorded commit `de7bc6b` on a
-dirty worktree and remain archived separately. Historical RTX 8000 tables from
-commit `207ca26` remain in [Recorded results](#recorded-results). Those older
-rankings used a different revision and methodology. A100 SM80 remains optional
-and unmeasured. cuSPARSE racecheck failures are a separate finding and are
-summarized under [Compute Sanitizer](#compute-sanitizer).
+The computational kernel is
 
-Minimal CPU reproduction:
+\[
+y = Ax,
+\]
+
+where \(A\) is a sparse matrix stored as CSR arrays `values`, `col_indices`,
+and `row_offsets`. Row \(i\) occupies
+`[row_offsets[i], row_offsets[i+1])`. Empty rows produce \(y_i = 0\).
+Rectangular matrices are supported. Indices are 32-bit. Aliasing of `x` and
+`y` is rejected.
+
+## Backends
+
+| Backend | Role |
+| --- | --- |
+| `cpu_reference` | High-precision correctness reference |
+| `cpu_serial_compute` | Serial compute-only CPU SpMV |
+| `cpu_openmp_compute` | OpenMP compute-only CPU SpMV |
+| `cuda_thread_per_row` | One CUDA thread per row |
+| `cuda_warp_per_row` | One warp per row, shuffle reduction |
+| `cuda_short_rows` | Four short rows per warp |
+| `cuda_generated_lpr8`, `cuda_generated_lpr16` | Generated 8- and 16-lane mappings |
+| `cuda_adaptive` | Mapping selected from row-length statistics |
+| `cusparse` | cuSPARSE generic-API reference |
+
+## Benchmark protocol
+
+Each timed backend is checked against `cpu_reference` before timing. A failed
+check aborts the run. Reported times are medians. The four timing scopes are
+different quantities:
+
+- `kernel_event`: CUDA-event time around resident SpMV
+- `resident_wall`: host clock around repeated resident SpMV plus synchronization
+- `per_call_wall`: H2D(`x`) + SpMV + D2H(`y`), with the matrix resident
+- `oneshot_wall`: allocation, upload, optional cuSPARSE setup, and the product
+
+Kernel time is not end-to-end latency. GPU-versus-CPU comparisons use
+`cpu_serial_compute` or `cpu_openmp_compute` from the same job.
+
+The frozen cross-architecture suite uses `precision=both`, 4 CPU threads,
+warmup 10, repeats 50, one-shot warmup 1, three independent runs, and a
+held-out matrix split. Clean-source Clipper jobs 864716, 864717, and 864718
+recorded commit `e2d9933` with `git_status=0`.
+
+## Verified results
+
+The table reports held-out FP64 medians of three run medians from those clean
+jobs. Custom-kernel values are the fastest measured custom `kernel_event`
+median on that GPU and matrix. CPU values are same-job `cpu_serial_compute`
+medians. Full tables are in
+[reports/cross_architecture_study.md](reports/cross_architecture_study.md).
+
+| GPU | Matrix | Fastest custom kernel | Custom kernel (ms) | cuSPARSE kernel (ms) | Serial CPU (ms) |
+| --- | --- | --- | ---: | ---: | ---: |
+| Tesla V100S | Poisson n=512 | thread / short / adaptive | 0.0378880 | 0.0399200 | 1.3211400 |
+| Quadro RTX 8000 | Poisson n=512 | thread-per-row | 0.0509440 | 0.0630080 | 1.4919300 |
+| NVIDIA H100 NVL | Poisson n=512 | thread-per-row | 0.0092160 | 0.0206400 | 1.3567400 |
+| NVIDIA H100 NVL | skewed 2048 | warp-per-row | 0.0060480 | 0.0127840 | 0.0094310 |
+
+On the same H100 skewed FP64 case, cuSPARSE `per_call_wall` was 0.0350635 ms
+and the serial CPU median was 0.0094310 ms. One-shot GPU times were slower
+than same-job serial CPU on all 63 held-out FP64 run-cases. Earlier jobs
+864625, 864626, and 864627 recorded commit `de7bc6b` on a dirty worktree and
+remain archived separately. Historical RTX 8000 tables from commit `207ca26`
+are in [Recorded results](#recorded-results). A100 / SM80 is optional and
+unmeasured. cuSPARSE racecheck failures are a separate finding; see
+[Compute Sanitizer](#compute-sanitizer).
+
+## Quick start
+
+CPU build, tests, and a short benchmark:
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF
@@ -42,22 +89,8 @@ ctest --test-dir build --output-on-failure
 ./build/cpp/spmv_benchmark --poisson 64 --precision fp64 --impl cpu_serial_compute --csv results/spmv/cpu_smoke.csv
 ```
 
-Detailed historical GPU tables are in [Recorded results](#recorded-results).
-The Clipper cross-architecture tables are in
-[reports/nvidia_internship_review.md](reports/nvidia_internship_review.md).
-
-## Project overview
-
-The repository has two connected parts:
-
-- Python experiments compare CG and GMRES, with and without preconditioners,
-  on manufactured 2D PDE problems.
-- The C++/CUDA library multiplies a CSR matrix by a dense vector. Iterative
-  solvers such as CG and GMRES repeatedly need that product. This compiled
-  code implements SpMV, not a complete GPU solver.
-
-Author: Mortadha Ghnimi, M.S. Artificial Intelligence, Grand Valley State
-University.
+CUDA builds need the CUDA toolkit, including cuSPARSE. See
+[Quick start CUDA](#quick-start-cuda).
 
 ## Architecture
 
@@ -364,7 +397,7 @@ Earlier RTX 8000 files remain in
 [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv).
 
 Clean-source Clipper jobs 864716, 864717, and 864718 recorded V100S, RTX 8000,
-and H100 NVL timings for commit `e2d9933`. The aggregated clean review tables
+and H100 NVL timings for commit `e2d9933`. The aggregated clean tables
 are in
 [results/spmv/cross_arch_clean_review/timing_summary.csv](results/spmv/cross_arch_clean_review/timing_summary.csv).
 Jobs 864625, 864626, and 864627 remain dirty-worktree measurements under
@@ -385,8 +418,8 @@ collected. See [reports/performance_analysis.md](reports/performance_analysis.md
 ## Limitations
 
 - Historical GPU results cover two matrices, one serial CPU reference, and one GPU.
-- The current workstation used for this revision has no CUDA toolkit, so CUDA
-  compilation and GPU execution remain unverified here.
+- CUDA compilation and GPU execution were not performed on the documentation
+  workstation. Cluster results are the archived Clipper jobs.
 - Clean-source Clipper jobs 864716, 864717, and 864718 measured SM70, SM75,
   and SM90 from commit `e2d9933`. Earlier jobs 864625, 864626, and 864627
   recorded commit `de7bc6b` on a dirty worktree and remain archived. SM80 /
@@ -409,15 +442,19 @@ Matrix provenance, download URLs, and checksums are in
 statistics are in
 [data/matrices/characterization.json](data/matrices/characterization.json).
 
-Useful documents:
+## Documentation
 
-- [SpMV technical report](reports/spmv_technical_report.md)
-- [Performance analysis notes](reports/performance_analysis.md)
-- [Interview preparation](reports/interview_prep.md)
-- [Clipper validation guide](reports/clipper_validation.md)
-- [NVIDIA internship review](reports/nvidia_internship_review.md)
-- [Racecheck investigation](reports/racecheck_investigation.md)
-- [Python technical report](reports/technical_report.md)
+| Document | Purpose |
+| --- | --- |
+| [reports/spmv_technical_report.md](reports/spmv_technical_report.md) | CSR SpMV algorithm, mappings, and methodology |
+| [reports/cross_architecture_study.md](reports/cross_architecture_study.md) | Clean-source Clipper measurements and provenance |
+| [reports/performance_analysis.md](reports/performance_analysis.md) | Performance hypotheses and recorded kernel findings |
+| [reports/developer_notes.md](reports/developer_notes.md) | Implementation notes for kernels, timing, and tests |
+| [reports/clipper_validation.md](reports/clipper_validation.md) | Cluster build and Slurm commands |
+| [reports/racecheck_investigation.md](reports/racecheck_investigation.md) | Recorded Compute Sanitizer racecheck results |
+| [reports/technical_report.md](reports/technical_report.md) | Python CG/GMRES solver study |
+| [reports/variable_diffusion.md](reports/variable_diffusion.md) | Variable-coefficient diffusion experiment |
+| [reports/python_benchmark_audit.md](reports/python_benchmark_audit.md) | Python benchmark verification notes |
 
 ## Python PDE experiments
 
@@ -457,7 +494,7 @@ Python outputs:
 - [Baseline results](results/benchmark_results.csv) and [environment](results/environment.json)
 - [Convergence traces](results/convergence_traces.json)
 - [Variable-coefficient results](results/variable_diffusion.csv) and [experiment notes](reports/variable_diffusion.md)
-- [Technical report](reports/technical_report.md) and [final review](FINAL_REVIEW.md)
+- [Technical report](reports/technical_report.md) and [Python benchmark audit](reports/python_benchmark_audit.md)
 
 The Python experiments use structured 2D grids and manufactured solutions. They
 do not test nonlinear multiphysics systems.
@@ -486,3 +523,5 @@ data/experiments/       Cross-architecture suite manifest
 - R. F. Boisvert, R. Pozo, K. Remington, R. Barrett, and J. J. Dongarra, "Matrix Market: A Web Resource for Test Matrix Collections," 1997.
 - T. A. Davis and Y. Hu, "The University of Florida Sparse Matrix Collection," ACM TOMS 38(1), 2011.
 - Matrix sources: [data/matrices/README.md](data/matrices/README.md)
+
+Author: Mortadha Ghnimi.

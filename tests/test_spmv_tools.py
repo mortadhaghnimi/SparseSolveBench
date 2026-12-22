@@ -277,8 +277,8 @@ def _parse_markdown_table(text: str, header_prefix: str) -> list[list[str]]:
     return rows
 
 
-def test_internship_report_tables_match_archived_csv_medians():
-    report = (ROOT / "reports" / "nvidia_internship_review.md").read_text(encoding="utf-8")
+def test_cross_architecture_study_tables_match_archived_csv_medians():
+    report = (ROOT / "reports" / "cross_architecture_study.md").read_text(encoding="utf-8")
     records, median = _archived_run_medians()
 
     heldout_rows = _parse_markdown_table(report, "| GPU | Case | thread |")

@@ -1,8 +1,7 @@
 # CSR SpMV Technical Report
 
 This note describes the C++/CUDA sparse matrix-vector product in SparseSolveBench.
-It is written for a scientific-computing reader. It does not claim a complete GPU
-iterative solver.
+The compiled code implements SpMV. It is not a complete GPU iterative solver.
 
 ## 1. Problem and CSR
 
@@ -152,9 +151,9 @@ compare GPU kernels with `cpu_serial_compute` or `cpu_openmp_compute`.
 - Only FP32 and FP64 CSR SpMV are implemented.
 - The adaptive rule is a heuristic.
 - Generated kernels cover only two lane mappings.
-- GPU results for the new kernels, CPU compute baselines, and expanded matrix
-  set have not been collected on this Windows workstation because the CUDA
-  toolkit is not installed here.
+- Cross-architecture Clipper measurements for the current kernels are in
+  [cross_architecture_study.md](cross_architecture_study.md). Optional public
+  matrices and A100 / SM80 remain unmeasured.
 - Two historical matrices do not establish performance on other sparsity
   patterns or devices.
 

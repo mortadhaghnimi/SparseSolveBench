@@ -14,12 +14,12 @@ Previously observed modules, which must be re-verified:
 
 - `gcc/13.3.0`, `cuda/12.9`, `cmake/3.28.3`
 
-The current branch is `cross-arch-spmv`. Do not assume it has been merged.
+Re-verify that the checkout you submit is the revision you intend to measure.
 Clean-source jobs 864716, 864717, and 864718 completed the frozen suite on
 RTX 8000, H100 NVL, and Tesla V100S from commit `e2d9933`. Earlier jobs
 864625, 864626, and 864627 recorded commit `de7bc6b` on a dirty worktree and
 remain archived. Those measurements are summarized in
-[nvidia_internship_review.md](nvidia_internship_review.md).
+[cross_architecture_study.md](cross_architecture_study.md).
 
 Tesla V100S is compute capability 7.0. Optional SM70 compilation needs a CUDA
 12.x toolkit. CUDA 13.0 removed Volta offline compilation. Check the loaded
