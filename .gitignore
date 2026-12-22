@@ -17,3 +17,24 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# C++ / CUDA build artifacts
+/build/
+/build-*/
+/cpp/build/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+CTestTestfile.cmake
+Testing/
+
+# Local SpMV benchmark output (historical Python results stay tracked)
+/results/spmv/*
+!/results/spmv/bcsstk14_timed_v2.csv
+!/results/spmv/poisson256_timed_v2.csv
+!/results/spmv/rtx8000_207ca26/
+/results/spmv/rtx8000_207ca26/*
+!/results/spmv/rtx8000_207ca26/bcsstk14.csv
+!/results/spmv/rtx8000_207ca26/poisson256.csv
+/data/matrices/*.gz
