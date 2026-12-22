@@ -23,6 +23,12 @@ CUSTOM_KERNELS = [
     "cuda_generated_lpr8",
     "cuda_generated_lpr16",
 ]
+
+
+def canonical_implementation(name: str) -> str:
+    if name == "cuda_adaptive" or name.startswith("cuda_adaptive:"):
+        return "cuda_adaptive"
+    return name
 SCOPES = [
     "kernel_event_median_ms",
     "resident_wall_median_ms",
@@ -81,6 +87,8 @@ def collect(csv_paths: list[Path]) -> list[dict]:
         sidecar = load_sidecar(csv_path)
         for row in read_csv(csv_path):
             item = dict(row)
+            item["implementation_raw"] = row["implementation"]
+            item["implementation"] = canonical_implementation(row["implementation"])
             item["_csv"] = str(csv_path)
             item["_sidecar"] = sidecar
             item["_gpu_id"] = gpu_identity(row, sidecar)

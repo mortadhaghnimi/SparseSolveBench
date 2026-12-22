@@ -54,7 +54,12 @@ records row-length statistics. They are useful for forming hypotheses:
 - west0479 and gemat11 have short, irregular rows.
 - bcsstk13 and bcsstk17 have longer and more variable rows.
 
-No GPU timings have been recorded for the new matrices or the new kernels.
+Clipper jobs 864625, 864626, and 864627 recorded timings for the new kernels
+and the frozen suite on Tesla V100S, Quadro RTX 8000, and H100 NVL. Those
+jobs used commit `de7bc6b` on a dirty worktree. Held-out evaluation, adaptive
+regret, and the cases where setup dominates are in
+[nvidia_internship_review.md](nvidia_internship_review.md). Optional public
+matrices were not measured. A100 remains unmeasured.
 
 ## What a later profiler run should inspect
 

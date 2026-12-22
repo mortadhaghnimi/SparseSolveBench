@@ -19,11 +19,21 @@
 
 set -euo pipefail
 
+absolute_path() {
+  local path="$1"
+  if [[ "${path}" = /* ]]; then
+    printf '%s\n' "${path}"
+  else
+    printf '%s\n' "$(pwd)/${path}"
+  fi
+}
+
 ROOT_DIR="${SLURM_SUBMIT_DIR:-$(pwd)}"
-BUILD_DIR="${BUILD_DIR:-${ROOT_DIR}/build-xarch-${SLURM_JOB_ID:-manual}}"
+ROOT_DIR="$(cd "${ROOT_DIR}" && pwd)"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 GPU_LABEL="${GPU_LABEL:-unspecified}"
-OUTPUT_DIR="${OUTPUT_DIR:-${ROOT_DIR}/results/spmv/cross_arch/${GPU_LABEL}/${STAMP}_${SLURM_JOB_ID:-manual}}"
+BUILD_DIR="$(absolute_path "${BUILD_DIR:-${ROOT_DIR}/build-xarch-${SLURM_JOB_ID:-manual}}")"
+OUTPUT_DIR="$(absolute_path "${OUTPUT_DIR:-${ROOT_DIR}/results/spmv/cross_arch/${GPU_LABEL}/${STAMP}_${SLURM_JOB_ID:-manual}}")"
 CUDA_MODULE="${CUDA_MODULE:-}"
 GCC_MODULE="${GCC_MODULE:-}"
 CMAKE_MODULE="${CMAKE_MODULE:-}"
@@ -118,8 +128,38 @@ require_one_cuda_gpu() {
 }
 
 require_one_cuda_gpu
-mkdir -p "${OUTPUT_DIR}"
 cd "${ROOT_DIR}"
+
+# Capture source-tree status before creating build or result directories.
+GIT_COMMIT="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+GIT_STATUS_PORCELAIN="$(git status --porcelain 2>/dev/null || true)"
+GIT_STATUS_COUNT="$(printf '%s\n' "${GIT_STATUS_PORCELAIN}" | sed '/^$/d' | wc -l | tr -d ' ')"
+
+refuse_protected_output() {
+  local protected
+  for protected in \
+    "${ROOT_DIR}/results/spmv/cross_arch/rtx8000/20261222T053524Z_864625" \
+    "${ROOT_DIR}/results/spmv/cross_arch/h100/20261222T053523Z_864626" \
+    "${ROOT_DIR}/results/spmv/cross_arch/v100s/20261222T053524Z_864627"
+  do
+    case "${OUTPUT_DIR}" in
+      "${protected}"|"${protected}/"*)
+        echo "OUTPUT_DIR ${OUTPUT_DIR} would overwrite archived job results in ${protected}." >&2
+        echo "Archived jobs 864625, 864626, and 864627 remain dirty-worktree measurements." >&2
+        exit 1
+        ;;
+    esac
+  done
+}
+
+refuse_protected_output
+if [[ -f "${OUTPUT_DIR}/run_manifest.json" ]]; then
+  echo "OUTPUT_DIR ${OUTPUT_DIR} already contains run_manifest.json; refusing to overwrite." >&2
+  exit 1
+fi
+
+mkdir -p "${OUTPUT_DIR}"
+mkdir -p "${BUILD_DIR}"
 
 {
   echo "timestamp_utc=${STAMP}"
@@ -128,8 +168,14 @@ cd "${ROOT_DIR}"
   echo "cuda_architectures=${CUDA_ARCHITECTURES}"
   echo "cpu_threads=${THREADS}"
   echo "independent_runs=${INDEPENDENT_RUNS}"
-  echo "git_commit=$(git rev-parse HEAD 2>/dev/null || echo unknown)"
-  echo "git_status=$(git status --porcelain 2>/dev/null | wc -l)"
+  echo "root_dir=${ROOT_DIR}"
+  echo "build_dir=${BUILD_DIR}"
+  echo "output_dir=${OUTPUT_DIR}"
+  echo "git_commit=${GIT_COMMIT}"
+  echo "git_status=${GIT_STATUS_COUNT}"
+  if [[ -n "${GIT_STATUS_PORCELAIN}" ]]; then
+    printf '%s\n' "${GIT_STATUS_PORCELAIN}" | sed 's/^/git_porcelain=/'
+  fi
   echo "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}"
   echo "OMP_NUM_THREADS=${OMP_NUM_THREADS:-unset}"
   echo "SLURM_JOB_ID=${SLURM_JOB_ID:-unset}"

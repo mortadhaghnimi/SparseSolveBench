@@ -109,7 +109,7 @@ def test_cross_arch_analysis_reports_regret_and_blocks_single_gpu_claims(tmp_pat
         ("cuda_short_rows", 0.10),
         ("cuda_generated_lpr8", 0.12),
         ("cuda_generated_lpr16", 0.18),
-        ("cuda_adaptive", 0.20),
+        ("cuda_adaptive:cuda_short_rows", 0.20),
         ("cusparse", 0.09),
     ]
     body = []
@@ -180,6 +180,7 @@ def test_cross_arch_suite_dry_run(tmp_path):
 
 def test_clipper_guide_lists_exact_one_gpu_sbatch_commands():
     guide = (ROOT / "reports" / "clipper_validation.md").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "--account=rafiqr" in guide
     assert "--partition=short-gpu" in guide
     assert "--gres=gpu:quadro_rtx_8000:1" in guide
@@ -188,6 +189,191 @@ def test_clipper_guide_lists_exact_one_gpu_sbatch_commands():
     assert "nested srun" in guide.lower() or "Do not start a nested" in guide
     assert "scripts/slurm_racecheck.sbatch" in guide
     assert "BACKEND_GROUP=all" in guide
+    for text in (guide, readme):
+        assert 'BUILD_DIR="$SCRATCH/build-rtx8000"' in text
+        assert 'OUTPUT_DIR="$SCRATCH/rtx8000"' in text
+        assert 'BUILD_DIR="$SCRATCH/build-h100"' in text
+        assert 'OUTPUT_DIR="$SCRATCH/h100"' in text
+        assert 'BUILD_DIR="$SCRATCH/build-v100s"' in text
+        assert 'OUTPUT_DIR="$SCRATCH/v100s"' in text
+        assert '--output="$SCRATCH/slurm-xarch-rtx8000-%j.out"' in text
+        assert '--output="$SCRATCH/slurm-xarch-h100-%j.out"' in text
+        assert '--output="$SCRATCH/slurm-xarch-v100s-%j.out"' in text
+        assert "20261222T053524Z_864625" in text
+        assert "20261222T053523Z_864626" in text
+        assert "20261222T053524Z_864627" in text
+
+
+HELDOUT_KERNEL_COLUMNS = [
+    ("thread", "cuda_thread_per_row"),
+    ("warp", "cuda_warp_per_row"),
+    ("short", "cuda_short_rows"),
+    ("lpr8", "cuda_generated_lpr8"),
+    ("lpr16", "cuda_generated_lpr16"),
+    ("adaptive", "cuda_adaptive"),
+    ("cuSPARSE", "cusparse"),
+    ("serial", "cpu_serial_compute"),
+    ("OpenMP", "cpu_openmp_compute"),
+]
+TIMING_SCOPES = [
+    "kernel_event_median_ms",
+    "resident_wall_median_ms",
+    "per_call_wall_median_ms",
+    "oneshot_wall_median_ms",
+]
+
+
+def _canonical_implementation(name: str) -> str:
+    if name == "cuda_adaptive" or name.startswith("cuda_adaptive:"):
+        return "cuda_adaptive"
+    return name
+
+
+def _archived_run_medians():
+    import csv
+    import statistics
+
+    records = []
+    root = ROOT / "results" / "spmv" / "cross_arch"
+    for csv_path in root.rglob("*.csv"):
+        if "dry_protocol" in csv_path.parts or csv_path.parent.name == "analysis":
+            continue
+        gpu = csv_path.parts[csv_path.parts.index("cross_arch") + 1]
+        with csv_path.open(encoding="utf-8", newline="") as handle:
+            for row in csv.DictReader(handle):
+                records.append(
+                    {
+                        "gpu": gpu,
+                        "case": csv_path.stem,
+                        "impl": _canonical_implementation(row["implementation"]),
+                        "precision": row["precision"],
+                        **{scope: float(row[scope]) for scope in TIMING_SCOPES},
+                    }
+                )
+    return records, statistics.median
+
+
+def _median_of_three(records, median, gpu, case, impl, scope, precision="fp64"):
+    values = [
+        row[scope]
+        for row in records
+        if row["gpu"] == gpu
+        and row["case"] == case
+        and row["impl"] == impl
+        and row["precision"] == precision
+    ]
+    assert len(values) == 3, (gpu, case, impl, scope, values)
+    return median(values)
+
+
+def _parse_markdown_table(text: str, header_prefix: str) -> list[list[str]]:
+    lines = text.splitlines()
+    start = next(index for index, line in enumerate(lines) if line.startswith(header_prefix))
+    rows = []
+    for line in lines[start + 2 :]:
+        if not line.startswith("|"):
+            break
+        rows.append([cell.strip() for cell in line.strip("|").split("|")])
+    return rows
+
+
+def test_internship_report_tables_match_archived_csv_medians():
+    report = (ROOT / "reports" / "nvidia_internship_review.md").read_text(encoding="utf-8")
+    records, median = _archived_run_medians()
+
+    heldout_rows = _parse_markdown_table(report, "| GPU | Case | thread |")
+    assert len(heldout_rows) == 21
+    for row in heldout_rows:
+        gpu, case = row[0], row[1]
+        for (label, impl), claimed in zip(HELDOUT_KERNEL_COLUMNS, row[2:]):
+            actual = _median_of_three(
+                records, median, gpu, case, impl, "kernel_event_median_ms"
+            )
+            assert claimed == f"{actual:.7f}", (gpu, case, label, claimed, actual)
+
+    timing_rows = _parse_markdown_table(report, "| GPU | Case | Impl |")
+    assert len(timing_rows) == 13
+    for row in timing_rows:
+        gpu, case, impl = row[0], row[1], row[2]
+        for scope, claimed in zip(TIMING_SCOPES, row[3:]):
+            actual = _median_of_three(records, median, gpu, case, impl, scope)
+            assert claimed == f"{actual:.7f}", (gpu, case, impl, scope, claimed, actual)
+
+    assert "0.0146725" in report
+    assert "0.0081955" in report
+    assert "0.0362855" in report
+    assert "0.0188685" in report
+    assert "0.0099565" in report
+    assert "0.0043135" in report
+    assert "0.0400335" in report
+    assert "0.0339155" in report
+    assert "0.0373075" in report
+    assert "0.0395435" in report
+    assert "0.0240415" in report
+    assert "0.0165435" in report
+    assert "0.0349745" in report
+    assert "dirty worktree" in report
+    assert "not from a verified clean revision" in report
+    assert "864625" in report and "864626" in report and "864627" in report
+
+
+def test_archived_jobs_remain_dirty_worktree_measurements():
+    expected = {
+        "rtx8000": ("864625", "6"),
+        "h100": ("864626", "4"),
+        "v100s": ("864627", "6"),
+    }
+    for gpu, (job_id, porcelain) in expected.items():
+        matches = list((ROOT / "results" / "spmv" / "cross_arch" / gpu).glob(f"*_{job_id}"))
+        assert len(matches) == 1
+        job_dir = matches[0]
+        env = (job_dir / "environment.txt").read_text(encoding="utf-8")
+        manifest = __import__("json").loads((job_dir / "run_manifest.json").read_text(encoding="utf-8"))
+        assert f"git_status={porcelain}" in env
+        assert "git_commit=de7bc6bc031fcb927174c31e6e4f60f4b5a0817c" in env
+        assert manifest["git_worktree"] == "dirty"
+        assert manifest["git_commit"] == "de7bc6bc031fcb927174c31e6e4f60f4b5a0817c"
+
+
+def test_cross_arch_slurm_script_honors_build_and_output_dirs():
+    script = (ROOT / "scripts" / "slurm_cross_arch_spmv.sbatch").read_text(encoding="utf-8")
+    assert 'BUILD_DIR="$(absolute_path "${BUILD_DIR:-' in script
+    assert 'OUTPUT_DIR="$(absolute_path "${OUTPUT_DIR:-' in script
+    assert 'echo "build_dir=${BUILD_DIR}"' in script
+    assert 'echo "output_dir=${OUTPUT_DIR}"' in script
+    assert '-B "${BUILD_DIR}"' in script
+    assert 'cmake --build "${BUILD_DIR}"' in script
+    assert '"${BUILD_DIR}/cpp/spmv_benchmark"' in script
+    assert '--output-dir "${OUTPUT_DIR}"' in script
+    assert '--input "${OUTPUT_DIR}" --output-dir "${OUTPUT_DIR}/analysis"' in script
+    assert 'tee "${OUTPUT_DIR}/environment.txt"' in script
+    assert 'tee "${OUTPUT_DIR}/cpu_tests.log"' in script
+    assert 'tee "${OUTPUT_DIR}/gpu_tests.log"' in script
+    assert "20261222T053524Z_864625" in script
+    assert "refusing to overwrite" in script
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert "dirty worktree" in readme
+    assert "must not be relabeled as clean-source measurements" in readme
+
+
+def test_gitignore_tracks_review_artifacts_and_excludes_generated_noise():
+    import subprocess
+
+    def ignored(path: str) -> bool:
+        completed = subprocess.run(
+            ["git", "check-ignore", "-q", path],
+            cwd=ROOT,
+            check=False,
+        )
+        return completed.returncode == 0
+
+    assert not ignored("results/spmv/cross_arch/rtx8000/20261222T053524Z_864625/environment.txt")
+    assert not ignored("results/spmv/cross_arch_review/timing_summary.csv")
+    assert not ignored("results/spmv/cross_arch_review/heldout_fp64_kernel_medians.png")
+    assert ignored("results/spmv/cross_arch/dry_protocol/foo.csv")
+    assert ignored("build-xarch-1/CMakeCache.txt")
+    assert ignored("slurm-xarch-1.out")
+    assert ignored("results/local/slurm-xarch-1.out")
 
 
 def test_gpu_tests_help_lists_backend_groups():

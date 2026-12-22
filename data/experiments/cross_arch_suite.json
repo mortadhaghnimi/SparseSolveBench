@@ -5,7 +5,7 @@
     "The tuning set is reserved for protocol checks and inspection. Held-out cases are the evaluation set.",
     "Reuse this frozen suite, seeds, precision, CPU thread count, and timing scopes on every GPU.",
     "Clipper GPUs observed with sinfo: tesla_v100s, quadro_rtx_8000, nvidia_h100_nvl.",
-    "Do not claim V100S, RTX 8000, A100, or H100 results until those GPUs have actually been measured."
+    "Clipper jobs 864625, 864626, and 864627 measured RTX 8000, H100 NVL, and Tesla V100S. A100 remains unmeasured."
   ],
   "protocol": {
     "warmup": 10,

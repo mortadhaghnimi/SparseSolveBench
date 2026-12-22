@@ -8,17 +8,27 @@ compute-only serial and OpenMP CPU paths, custom CUDA kernels, a small
 deterministic kernel generator, and a cuSPARSE generic-API reference. The
 Python side remains a solver and preconditioner study for two-dimensional PDEs.
 
-Verified GPU measurements currently come from commit `207ca26` on a Quadro
-RTX 8000 with CUDA 12.9. On those two recorded matrices, warp-per-row had the
-smallest FP64 kernel median on BCSSTK14 (0.009824 ms) and thread-per-row had
-the smallest FP64 kernel median on Poisson n=256 (0.01112 ms). Those rankings
-are specific to that revision, those inputs, and that GPU.
+Clipper jobs 864625, 864626, and 864627 measured the current kernels on a
+Quadro RTX 8000, an NVIDIA H100 NVL, and a Tesla V100S. The jobs recorded
+commit `de7bc6b` and a dirty worktree: `git_status` porcelain line counts were
+6, 4, and 6. Those counts mean the source tree was not clean; the dirty paths
+were not archived. Held-out FP64 kernel medians, taken as the median of three
+independent runs, favored a custom backend over cuSPARSE on every measured
+held-out case. Examples: H100 Poisson n=512 thread-per-row 0.0090560 ms versus
+cuSPARSE 0.0201600 ms; RTX 8000 Poisson n=512 thread-per-row 0.0508800 ms versus
+cuSPARSE 0.0632160 ms; V100S Poisson n=512 adaptive/short/thread 0.0378880 ms
+versus cuSPARSE 0.0399360 ms. cuSPARSE did win three held-out FP64 per-call
+comparisons: V100S Poisson n=512, H100 random 2048, and H100 skewed 2048.
+One-shot GPU times were slower than the same-job serial CPU baseline on all 63
+held-out FP64 run-cases because setup and transfers dominate a single SpMV.
+Adaptive dispatch often selected thread-per-row on short irregular matrices
+and lost to a short-row or generated mapping, with held-out FP64 regret up to
+2.0. Details are in
+[reports/nvidia_internship_review.md](reports/nvidia_internship_review.md).
 
-This working tree adds a cross-architecture study for the GPUs listed on GVSU
-Clipper: Tesla V100S (SM70), Quadro RTX 8000 (SM75), and H100 NVL (SM90).
-SM70 and A100 SM80 compilation are optional. No V100S, A100, or H100 timings
-are recorded in this repository, and the current kernels have not been
-remeasured here. Cross-GPU rankings are therefore not claimed.
+Historical RTX 8000 tables from commit `207ca26` remain in
+[Recorded results](#recorded-results). Those older rankings used a different
+revision and methodology. A100 SM80 remains optional and unmeasured.
 
 Minimal CPU reproduction:
 
@@ -30,8 +40,8 @@ ctest --test-dir build --output-on-failure
 ```
 
 Detailed historical GPU tables are in [Recorded results](#recorded-results).
-New GPU kernels, the compute-only CPU baselines, and the expanded matrix set
-still need measurement on a CUDA machine.
+The Clipper cross-architecture tables are in
+[reports/nvidia_internship_review.md](reports/nvidia_internship_review.md).
 
 ## Project overview
 
@@ -220,30 +230,51 @@ The frozen suite uses the same seeds, `precision=both`, 4 CPU threads, warmup
 device. Submit one GPU per job with `sbatch`. Do not start a nested `srun`
 inside an existing GPU allocation or interactive GPU step.
 
+Submit from a clean checkout. Keep the build, results, and Slurm stdout
+outside the Git worktree so `git_status` can record a clean source tree.
+Replace `SCRATCH` with a directory that is not inside the clone. Do not point
+`OUTPUT_DIR` at archived jobs 864625, 864626, or 864627.
+
 ```bash
+git status --porcelain   # must print nothing
 export CUDA_MODULE=cuda/12.9
 export GCC_MODULE=gcc/13.3.0
 export CMAKE_MODULE=cmake/3.28.3
+export SCRATCH="$HOME/spmv-clean-rerun"
+mkdir -p "$SCRATCH"
 
 sbatch --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \
   --cpus-per-task=4 --time=04:00:00 \
-  --export=ALL,GPU_LABEL=rtx8000,CUDA_ARCHITECTURES=75,THREADS=4 \
+  --output="$SCRATCH/slurm-xarch-rtx8000-%j.out" \
+  --export=ALL,GPU_LABEL=rtx8000,CUDA_ARCHITECTURES=75,THREADS=4,BUILD_DIR="$SCRATCH/build-rtx8000",OUTPUT_DIR="$SCRATCH/rtx8000" \
   scripts/slurm_cross_arch_spmv.sbatch
 
 sbatch --account=rafiqr --partition=short-gpu --gres=gpu:nvidia_h100_nvl:1 \
   --cpus-per-task=4 --time=04:00:00 \
-  --export=ALL,GPU_LABEL=h100,CUDA_ARCHITECTURES=90,THREADS=4 \
+  --output="$SCRATCH/slurm-xarch-h100-%j.out" \
+  --export=ALL,GPU_LABEL=h100,CUDA_ARCHITECTURES=90,THREADS=4,BUILD_DIR="$SCRATCH/build-h100",OUTPUT_DIR="$SCRATCH/h100" \
   scripts/slurm_cross_arch_spmv.sbatch
 
 sbatch --account=rafiqr --partition=short-gpu --gres=gpu:tesla_v100s:1 \
   --cpus-per-task=4 --time=04:00:00 \
-  --export=ALL,GPU_LABEL=v100s,CUDA_ARCHITECTURES=70,THREADS=4 \
+  --output="$SCRATCH/slurm-xarch-v100s-%j.out" \
+  --export=ALL,GPU_LABEL=v100s,CUDA_ARCHITECTURES=70,THREADS=4,BUILD_DIR="$SCRATCH/build-v100s",OUTPUT_DIR="$SCRATCH/v100s" \
   scripts/slurm_cross_arch_spmv.sbatch
 ```
 
+The Slurm script honors `BUILD_DIR` and `OUTPUT_DIR` for the CMake tree, test
+logs, CSVs, sidecars, manifests, environment metadata, and analysis files.
+`sbatch --output` keeps Slurm stdout outside the worktree. Default in-tree
+paths remain available, but a clean-source rerun should not use them.
+
 A100 SM80 support remains optional and is unused on Clipper, which does not
-list an A100 GRES. These commands are submission instructions only. No job
-from this revision has been submitted by the documentation update.
+list an A100 GRES. Jobs 864625, 864626, and 864627 recorded commit `de7bc6b`
+on a dirty worktree. Those archived directories stay the historical record
+and must not be relabeled as clean-source measurements. Import a later rerun
+into a new stamp directory; do not copy over
+`results/spmv/cross_arch/rtx8000/20261222T053524Z_864625/`,
+`results/spmv/cross_arch/h100/20261222T053523Z_864626/`, or
+`results/spmv/cross_arch/v100s/20261222T053524Z_864627/`.
 
 ## Compute Sanitizer
 
@@ -329,9 +360,13 @@ Earlier RTX 8000 files remain in
 [bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and
 [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv).
 
-No new GPU performance numbers are claimed for the current working tree.
-Tesla V100S, RTX 8000 remeasurement of the current kernels, and H100 NVL
-measurement remain pending. A100 measurement is also pending and is optional.
+Clipper jobs 864625, 864626, and 864627 recorded V100S, RTX 8000, and H100 NVL
+timings for commit `de7bc6b` on a dirty worktree. Those archived jobs remain
+dirty-worktree measurements. The aggregated review tables are in
+[results/spmv/cross_arch_review/timing_summary.csv](results/spmv/cross_arch_review/timing_summary.csv).
+A100 measurement remains pending and is optional. The historical `207ca26`
+tables above are unchanged. A later clean-source rerun should be imported
+beside these directories, not over them.
 
 ## Profiling workflow
 
@@ -349,9 +384,10 @@ collected. See [reports/performance_analysis.md](reports/performance_analysis.md
 - Historical GPU results cover two matrices, one serial CPU reference, and one GPU.
 - The current workstation used for this revision has no CUDA toolkit, so CUDA
   compilation and GPU execution remain unverified here.
-- Cross-architecture performance coverage currently exists as build and
-  experiment infrastructure. SM70, SM75 remeasurement, SM80, and SM90 SpMV
-  timings have not been recorded in this repository for the current kernels.
+- Clipper jobs 864625, 864626, and 864627 measured SM70, SM75, and SM90.
+  Those jobs recorded commit `de7bc6b` on a dirty worktree. SM80 / A100
+  remains unmeasured. Optional public matrices were skipped because the
+  Matrix Market files were missing.
 - Split racecheck results are recorded in the investigation report. The raw
   sanitizer logs remain on Clipper and are not committed here.
 - The adaptive dispatch rule is a heuristic and can lose.
@@ -375,6 +411,8 @@ Useful documents:
 - [Performance analysis notes](reports/performance_analysis.md)
 - [Interview preparation](reports/interview_prep.md)
 - [Clipper validation guide](reports/clipper_validation.md)
+- [NVIDIA internship review](reports/nvidia_internship_review.md)
+- [Racecheck investigation](reports/racecheck_investigation.md)
 - [Python technical report](reports/technical_report.md)
 
 ## Python PDE experiments

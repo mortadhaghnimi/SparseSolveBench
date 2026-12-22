@@ -10,10 +10,11 @@ side studies CG and GMRES on 2D PDE matrices. The C++/CUDA side implements CSR
 SpMV: a high-precision CPU reference, compute-only serial and OpenMP CPU
 paths, custom CUDA kernels, generated lane-mapping variants, and a cuSPARSE
 reference. Correctness uses a row-magnitude tolerance. Benchmarks separate
-kernel time from host-visible latency. The recorded RTX 8000 results show that
-warp-per-row was fastest on BCSSTK14, while thread-per-row was fastest on a
-regular Poisson matrix. Those results belong to commit `207ca26`. New kernels
-and the expanded matrix set still need GPU measurement.
+kernel time from host-visible latency. Historical RTX 8000 results from commit `207ca26` showed warp-per-row fastest
+on BCSSTK14 and thread-per-row fastest on Poisson n=256. Clipper jobs 864625,
+864626, and 864627 later measured the current kernels on V100S, RTX 8000, and
+H100 NVL from commit `de7bc6b` on a dirty worktree. Those held-out results are
+in [nvidia_internship_review.md](nvidia_internship_review.md).
 
 ## Questions
 
@@ -178,7 +179,8 @@ Use only after the local review. Do not insert unmeasured speedups.
 - Added compute-only serial and OpenMP CPU SpMV baselines, row-length
   characterization, and a checksum-verified matrix download manifest.
 - Added short-row and generated 8- and 16-lane CUDA mappings, plus an
-  interpretable adaptive dispatch rule. GPU timings for those new paths:
-  `[pending Clipper measurement]`.
+  interpretable adaptive dispatch rule. Clipper held-out FP64 measurements
+  showed that adaptive dispatch often lost to a short-row or generated mapping
+  on irregular matrices, with regret up to 2.0.
 - Built CPU CI for correctness, OpenMP, and sanitizer configurations, and a
   Slurm workflow that rebuilds from source and fails if GPU tests are skipped.

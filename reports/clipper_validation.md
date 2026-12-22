@@ -15,6 +15,9 @@ Previously observed modules, which must be re-verified:
 - `gcc/13.3.0`, `cuda/12.9`, `cmake/3.28.3`
 
 The current branch is `cross-arch-spmv`. Do not assume it has been merged.
+Jobs 864625, 864626, and 864627 completed the frozen suite on RTX 8000, H100
+NVL, and Tesla V100S. Those measurements are summarized in
+[nvidia_internship_review.md](nvidia_internship_review.md).
 
 Tesla V100S is compute capability 7.0. Optional SM70 compilation needs a CUDA
 12.x toolkit. CUDA 13.0 removed Volta offline compilation. Check the loaded
@@ -35,12 +38,25 @@ scopes on every device.
 
 ## Exact Slurm commands
 
+A clean-source rerun should start from a checkout whose `git status --porcelain`
+is empty. Keep the build directory, result directory, and Slurm stdout outside
+the Git worktree. `BUILD_DIR` and `OUTPUT_DIR` are honored for CMake, test logs,
+CSVs, sidecars, manifests, environment metadata, and analysis. `sbatch --output`
+redirects Slurm stdout. Do not reuse the archived job directories
+`results/spmv/cross_arch/rtx8000/20261222T053524Z_864625/`,
+`results/spmv/cross_arch/h100/20261222T053523Z_864626/`, or
+`results/spmv/cross_arch/v100s/20261222T053524Z_864627/`. Those jobs recorded
+commit `de7bc6b` on a dirty worktree and stay that way.
+
 Load or export the module names first if the job should load them:
 
 ```bash
+git status --porcelain   # must print nothing
 export CUDA_MODULE=cuda/12.9
 export GCC_MODULE=gcc/13.3.0
 export CMAKE_MODULE=cmake/3.28.3
+export SCRATCH="$HOME/spmv-clean-rerun"
+mkdir -p "$SCRATCH"
 ```
 
 Quadro RTX 8000, SM75:
@@ -48,7 +64,8 @@ Quadro RTX 8000, SM75:
 ```bash
 sbatch --account=rafiqr --partition=short-gpu --gres=gpu:quadro_rtx_8000:1 \
   --cpus-per-task=4 --time=04:00:00 \
-  --export=ALL,GPU_LABEL=rtx8000,CUDA_ARCHITECTURES=75,THREADS=4 \
+  --output="$SCRATCH/slurm-xarch-rtx8000-%j.out" \
+  --export=ALL,GPU_LABEL=rtx8000,CUDA_ARCHITECTURES=75,THREADS=4,BUILD_DIR="$SCRATCH/build-rtx8000",OUTPUT_DIR="$SCRATCH/rtx8000" \
   scripts/slurm_cross_arch_spmv.sbatch
 ```
 
@@ -57,7 +74,8 @@ H100 NVL, SM90:
 ```bash
 sbatch --account=rafiqr --partition=short-gpu --gres=gpu:nvidia_h100_nvl:1 \
   --cpus-per-task=4 --time=04:00:00 \
-  --export=ALL,GPU_LABEL=h100,CUDA_ARCHITECTURES=90,THREADS=4 \
+  --output="$SCRATCH/slurm-xarch-h100-%j.out" \
+  --export=ALL,GPU_LABEL=h100,CUDA_ARCHITECTURES=90,THREADS=4,BUILD_DIR="$SCRATCH/build-h100",OUTPUT_DIR="$SCRATCH/h100" \
   scripts/slurm_cross_arch_spmv.sbatch
 ```
 
@@ -66,14 +84,15 @@ Tesla V100S, SM70, optional compilation:
 ```bash
 sbatch --account=rafiqr --partition=short-gpu --gres=gpu:tesla_v100s:1 \
   --cpus-per-task=4 --time=04:00:00 \
-  --export=ALL,GPU_LABEL=v100s,CUDA_ARCHITECTURES=70,THREADS=4 \
+  --output="$SCRATCH/slurm-xarch-v100s-%j.out" \
+  --export=ALL,GPU_LABEL=v100s,CUDA_ARCHITECTURES=70,THREADS=4,BUILD_DIR="$SCRATCH/build-v100s",OUTPUT_DIR="$SCRATCH/v100s" \
   scripts/slurm_cross_arch_spmv.sbatch
 ```
 
 Each job builds for the allocated architecture, runs CPU and GPU correctness
 tests, executes the frozen suite, writes per-run CSV and metadata sidecars, and
-stores results under `results/spmv/cross_arch/<gpu-label>/`. A skipped GPU test
-is a failure.
+stores results under `OUTPUT_DIR`. A skipped GPU test is a failure. Default
+in-tree paths remain supported, but they are not a clean-source rerun.
 
 Do not treat unmeasured V100S, RTX 8000, A100, or H100 jobs as completed
 results. A100 SM80 support remains optional and is not requested by the
@@ -147,10 +166,17 @@ Confirm that exactly one GPU is visible and that the name matches the request.
 
 ### F. Fresh temporary build
 
+Keep the build outside the Git worktree:
+
+```bash
+export SCRATCH="${SCRATCH:-$HOME/spmv-clean-rerun}"
+mkdir -p "$SCRATCH"
+export BUILD_DIR="$SCRATCH/build-clipper-$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%M%SZ)"
+```
+
 RTX 8000:
 
 ```bash
-export BUILD_DIR="$PWD/build-clipper-$(git rev-parse --short HEAD)-$(date -u +%Y%m%dT%H%M%SZ)"
 cmake -S . -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON \
   -DCMAKE_CUDA_ARCHITECTURES=75
 ```
@@ -193,7 +219,8 @@ BUILD_DIR="$BUILD_DIR" bash scripts/run_compute_sanitizer.sh
 ### J. Small correctness smoke benchmark
 
 ```bash
-export OUT="$PWD/results/spmv/clipper_smoke_$(git rev-parse --short HEAD)_$(date -u +%Y%m%dT%H%M%SZ)"
+export SCRATCH="${SCRATCH:-$HOME/spmv-clean-rerun}"
+export OUT="$SCRATCH/clipper_smoke_$(git rev-parse --short HEAD)_$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUT"
 "$BUILD_DIR/cpp/spmv_benchmark" --bcsstk14 --precision both --impl all \
   --warmup 2 --repeats 5 --threads 4 --csv "$OUT/bcsstk14_smoke.csv"
@@ -209,27 +236,39 @@ The benchmark writes `$OUT/bcsstk14_smoke.csv.meta.json`. Keep the test output,
 After the minimal sequence passes, still without nested `srun`:
 
 ```bash
+export SCRATCH="${SCRATCH:-$HOME/spmv-clean-rerun}"
 export GPU_LABEL=rtx8000
 export CUDA_ARCHITECTURES=75
 export THREADS=4
+export BUILD_DIR="$SCRATCH/build-rtx8000"
+export OUTPUT_DIR="$SCRATCH/rtx8000"
 bash scripts/slurm_cross_arch_spmv.sbatch
 ```
 
 Change `GPU_LABEL` and `CUDA_ARCHITECTURES` to `h100` / `90` or `v100s` / `70`
 only when that GPU is the allocated device. Keep each GPU label in its own
-output directory. Do not overwrite `results/spmv/rtx8000_207ca26/` or the
-historical v2 CSVs.
+output directory. Do not overwrite `results/spmv/rtx8000_207ca26/`, the
+historical v2 CSVs, or archived jobs 864625, 864626, and 864627.
 
 ## Copy results back to Windows
+
+Copy a clean rerun into a new local import directory. Do not copy it over the
+archived dirty-worktree jobs.
 
 From PowerShell on Windows:
 
 ```powershell
-scp -r <username>@clipper.gvsu.edu:~/SparseSolveBench-NVIDIA/results/spmv/cross_arch .\results\spmv\
+New-Item -ItemType Directory -Force -Path .\results\spmv\cross_arch_import | Out-Null
+scp -r <username>@clipper.gvsu.edu:$HOME/spmv-clean-rerun/rtx8000 .\results\spmv\cross_arch_import\
+scp -r <username>@clipper.gvsu.edu:$HOME/spmv-clean-rerun/h100 .\results\spmv\cross_arch_import\
+scp -r <username>@clipper.gvsu.edu:$HOME/spmv-clean-rerun/v100s .\results\spmv\cross_arch_import\
 ```
 
-Use the actual remote directory name. Do not copy over the historical result
-directories.
+If a later import should live under `results/spmv/cross_arch/<gpu>/`, copy each
+new job directory to a name that does not already exist. Leave
+`20261222T053524Z_864625`, `20261222T053523Z_864626`, and
+`20261222T053524Z_864627` unchanged. Do not relabel those archived jobs as
+clean-source measurements.
 
 ## Single-matrix Slurm helper
 
