@@ -30,5 +30,7 @@ CTestTestfile.cmake
 Testing/
 
 # Local SpMV benchmark output (historical Python results stay tracked)
-/results/spmv/
+/results/spmv/*
+!/results/spmv/bcsstk14_timed_v2.csv
+!/results/spmv/poisson256_timed_v2.csv
 /data/matrices/*.gz

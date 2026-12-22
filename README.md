@@ -62,6 +62,7 @@ The benchmark writes outputs under `results/` and may overwrite the checked-in m
 - [Variable-coefficient results](results/variable_diffusion.csv) and [experiment notes](reports/variable_diffusion.md)
 - [Technical report](reports/technical_report.md) and [final review](FINAL_REVIEW.md)
 - [Time breakdown](figures/convdiff_time_breakdown.png) and [Poisson iterations](figures/poisson_iterations.png)
+- [BCSSTK14 SpMV timings](results/spmv/bcsstk14_timed_v2.csv) and [Poisson n=256 SpMV timings](results/spmv/poisson256_timed_v2.csv)
 
 The baseline timings were collected on a four-core Windows laptop under concurrent CPU load. Baseline total time is the sum of independently measured median setup and solve times. ILU setup includes conversion to CSC. The variable-coefficient timings use a separate procedure and should not be compared directly with the baseline timings.
 
@@ -80,7 +81,7 @@ scripts/                Slurm and Compute Sanitizer helpers
 
 ## Scope
 
-The experiments use structured 2D grids and manufactured solutions. They do not test nonlinear multiphysics systems or establish performance on distributed hardware. ILU results reflect the SciPy implementation and the tested machine. Future work could include anisotropic operators, multigrid, multiple right-hand sides and compiled backends.
+The Python experiments use structured 2D grids and manufactured solutions. They do not test nonlinear multiphysics systems or establish performance on distributed hardware. ILU results reflect the SciPy implementation and the tested machine. The C++/CUDA SpMV section below reports compiled CPU and GPU measurements for two matrices.
 
 ## C++/CUDA CSR SpMV
 
@@ -143,7 +144,61 @@ GPU measurements are separated and labeled as follows:
 
 Pinned host buffers are used for the timed vector transfers. CUDA-event H2D and D2H times are also recorded for the per-call path. CPU timings use the host clock around the reference SpMV; the three GPU wall-clock labels are not applicable and repeat the CPU compute time.
 
-CSV rows include device name, implementation, precision, dimensions, nnz, correctness status, error maxima and the labeled timing columns. Historical Python results under `results/` are not modified. Earlier SpMV CSV files used a different schema and should not be mixed with new measurements. No speedup is claimed until the new measurements have been collected on the target GPU.
+CSV rows include device name, implementation, precision, dimensions, nnz, correctness status, error maxima and the labeled timing columns. Historical Python results under `results/` are not modified. Earlier SpMV CSV files used a different schema and should not be mixed with these measurements.
+
+### Recorded GPU results
+
+The tables below use the median times in [bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv). Both runs used 10 warm-up iterations and 50 timed repeats on a Quadro RTX 8000. The CPU baseline is an Intel Xeon Gold 6230 on the same node. Kernel speedup is the CPU median divided by the GPU `kernel_event` median for the same matrix and precision.
+
+| Matrix | Precision | Implementation | Kernel median (ms) | Speedup vs CPU |
+| --- | --- | --- | ---: | ---: |
+| BCSSTK14 | FP32 | CPU | 0.146557 | 1.00 |
+| BCSSTK14 | FP32 | thread-per-row | 0.015824 | 9.26 |
+| BCSSTK14 | FP32 | warp-per-row | 0.006192 | 23.67 |
+| BCSSTK14 | FP32 | cuSPARSE | 0.014336 | 10.22 |
+| BCSSTK14 | FP64 | CPU | 0.142917 | 1.00 |
+| BCSSTK14 | FP64 | thread-per-row | 0.018912 | 7.56 |
+| BCSSTK14 | FP64 | warp-per-row | 0.008544 | 16.73 |
+| BCSSTK14 | FP64 | cuSPARSE | 0.016384 | 8.72 |
+| Poisson n=256 | FP32 | CPU | 0.816184 | 1.00 |
+| Poisson n=256 | FP32 | thread-per-row | 0.008768 | 93.09 |
+| Poisson n=256 | FP32 | warp-per-row | 0.038128 | 21.41 |
+| Poisson n=256 | FP32 | cuSPARSE | 0.019184 | 42.55 |
+| Poisson n=256 | FP64 | CPU | 0.789564 | 1.00 |
+| Poisson n=256 | FP64 | thread-per-row | 0.011872 | 66.51 |
+| Poisson n=256 | FP64 | warp-per-row | 0.090112 | 8.76 |
+| Poisson n=256 | FP64 | cuSPARSE | 0.025024 | 31.55 |
+
+BCSSTK14 is 1806 x 1806 with 63454 CSR nonzeros after symmetric expansion. Poisson n=256 is 65536 x 65536 with 326656 nonzeros. Every recorded row has `correctness_passed=1`.
+
+Kernel speedup is not the host-visible cost of one SpMV call. The same CSVs also record host wall-clock medians:
+
+| Matrix | Precision | Implementation | Resident (ms) | Per-call (ms) | One-shot (ms) |
+| --- | --- | --- | ---: | ---: | ---: |
+| BCSSTK14 | FP64 | CPU | 0.142917 | 0.142917 | 0.142917 |
+| BCSSTK14 | FP64 | thread-per-row | 0.0210615 | 0.0371515 | 1.00074 |
+| BCSSTK14 | FP64 | warp-per-row | 0.010642 | 0.0288695 | 0.990852 |
+| BCSSTK14 | FP64 | cuSPARSE | 0.018448 | 0.034608 | 0.993246 |
+| Poisson n=256 | FP64 | CPU | 0.789564 | 0.789564 | 0.789564 |
+| Poisson n=256 | FP64 | thread-per-row | 0.013639 | 0.113741 | 2.0261 |
+| Poisson n=256 | FP64 | warp-per-row | 0.0923585 | 0.187504 | 2.10201 |
+| Poisson n=256 | FP64 | cuSPARSE | 0.0270755 | 0.12683 | 2.0543 |
+
+**Resident** time is repeated SpMV after the matrix and vectors are already on the device. **Per-call** time adds H2D of `x` and D2H of `y` with the matrix kept resident. **One-shot** time starts from a cold device state and includes allocation, matrix upload, optional cuSPARSE setup, the SpMV and the output copy. On these two matrices, one-shot GPU medians are slower than the CPU median because setup dominates a single product.
+
+Warp-per-row is the fastest recorded kernel on BCSSTK14. Thread-per-row is the fastest recorded kernel on the regular 5-point Poisson matrix. Those rankings are specific to these inputs and this GPU.
+
+### Numerical verification
+
+The timed runs compared every backend with the CPU reference using the row-magnitude bound above. All 16 rows in the two CSV files report `correctness_passed=1`. For BCSSTK14 FP32, the largest absolute difference is 1536 for thread-per-row; the corresponding maximum relative error is 2.85e-7 because the matrix values are large. Absolute error alone is therefore not a useful pass/fail test for this matrix.
+
+The GPU unit-test suite contains 60 checks when BCSSTK14 is present. A passing `sparse_gpu_tests` log and a Compute Sanitizer log are not part of the copied result files, so those outcomes are not claimed here. The CUDA toolkit version used for the RTX 8000 runs is likewise not recorded in the CSV files.
+
+### Limitations
+
+These measurements cover two matrices, one CPU and one GPU. They do not establish performance on other sparsity patterns, multi-GPU systems or later CUDA toolkits. Kernel timings exclude transfers and setup. Per-call and one-shot times include host-side synchronization and are the relevant figures for a single SpMV or a cold start. CPU and GPU medians come from the same benchmark process, but they measure different devices.
+
+BCSSTK14 is redistributed from the NIST Matrix Market archive of the Harwell-Boeing collection. See [data/matrices/README.md](data/matrices/README.md) for the source URL and citation.
 
 ### Build and run
 
