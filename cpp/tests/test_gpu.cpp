@@ -6,10 +6,17 @@
 #include "sparse/generators.hpp"
 #include "sparse/matrix_market.hpp"
 
+#ifdef SPARSE_HAS_CUDA
+#include "sparse/cuda_spmv.hpp"
+#include <cuda_runtime.h>
+#endif
+
 #include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
+
+#include "sparse/types.hpp"
 
 #ifndef SPARSE_TEST_DATA_DIR
 #define SPARSE_TEST_DATA_DIR "cpp/tests/data"
@@ -30,9 +37,11 @@ template <typename T>
 void compare_backends(const sparse::CsrMatrix<T>& matrix, const std::vector<T>& x,
                       T atol, T rtol, const std::string& label) {
   const auto y_cpu = sparse::cpu_spmv(matrix, x);
-  const sparse::Backend backends[] = {sparse::Backend::CudaThreadPerRow,
-                                      sparse::Backend::CudaWarpPerRow,
-                                      sparse::Backend::Cusparse};
+  const sparse::Backend backends[] = {
+      sparse::Backend::CudaThreadPerRow, sparse::Backend::CudaWarpPerRow,
+      sparse::Backend::CudaShortRows,    sparse::Backend::CudaAdaptive,
+      sparse::Backend::CudaGeneratedLpr8, sparse::Backend::CudaGeneratedLpr16,
+      sparse::Backend::Cusparse};
   for (sparse::Backend backend : backends) {
     std::vector<T> y_gpu;
     sparse::spmv(backend, matrix, x, y_gpu);
@@ -91,6 +100,39 @@ void run_precision_suite() {
   sparse_test::begin("gpu_zero_nnz_" + tag);
   sparse::CsrMatrix<T> zero(3, 3, {0, 0, 0, 0}, {}, {});
   compare_backends(zero, {T(1), T(2), T(3)}, atol, rtol, "zero_nnz");
+  std::cout << "  executed device kernels for zero-nnz custom backends; "
+               "cuSPARSE uses the documented empty-matrix zero fill\n";
+  sparse_test::pass();
+
+  sparse_test::begin("gpu_nondefault_stream_" + tag);
+  sparse::CsrMatrix<T> known_stream(3, 3, {0, 2, 3, 5}, {0, 2, 1, 0, 2},
+                                    {T(2), T(1), T(3), T(4), T(5)});
+  const auto y_cpu = sparse::cpu_spmv(known_stream, {T(1), T(2), T(3)});
+  std::vector<T> y_gpu;
+#ifdef SPARSE_HAS_CUDA
+  cudaStream_t stream = nullptr;
+  CHECK(cudaStreamCreate(&stream) == cudaSuccess);
+  sparse::cuda_spmv_host(sparse::Backend::CudaWarpPerRow, known_stream, {T(1), T(2), T(3)},
+                         y_gpu, stream);
+  CHECK(cudaStreamDestroy(stream) == cudaSuccess);
+#else
+  sparse::spmv(sparse::Backend::CudaThreadPerRow, known_stream, {T(1), T(2), T(3)}, y_gpu);
+#endif
+  CHECK(sparse::compare_spmv(known_stream, {T(1), T(2), T(3)}, y_cpu, y_gpu, atol, rtol)
+            .passed);
+  sparse_test::pass();
+
+  sparse_test::begin("gpu_long_and_empty_" + tag);
+  std::vector<sparse::Index> offsets = {0, 40};
+  std::vector<sparse::Index> cols(40);
+  std::vector<T> vals(40, T(1));
+  for (int i = 0; i < 40; ++i) {
+    cols[static_cast<std::size_t>(i)] = i;
+  }
+  sparse::CsrMatrix<T> long_row(1, 40, offsets, cols, vals);
+  compare_backends(long_row, sparse::deterministic_vector<T>(40, 5u), atol, rtol, "long_row");
+  sparse::CsrMatrix<T> many_empty(8, 2, {0, 1, 1, 1, 1, 2, 2, 2, 2}, {0, 1}, {T(1), T(2)});
+  compare_backends(many_empty, {T(3), T(4)}, atol, rtol, "many_empty");
   sparse_test::pass();
 
   sparse_test::begin("gpu_bcsstk14_" + tag);

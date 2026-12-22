@@ -50,10 +50,13 @@ CsrMatrix<T> poisson_2d(Index grid_n) {
   }
   const long long grid = static_cast<long long>(grid_n);
   const long long n64 = grid * grid;
-  // 5-point stencil: nnz = 5*n - 4*grid_n. Both n and nnz must fit in Index.
+  // Check n before computing 5*n so a huge grid cannot overflow the nnz product.
+  if (n64 > static_cast<long long>(std::numeric_limits<Index>::max())) {
+    throw SparseError("poisson_2d: grid_n is too large for 32-bit CSR dimensions");
+  }
+  // 5-point stencil: nnz = 5*n - 4*grid_n. n is already known to fit in Index.
   const long long nnz64 = 5 * n64 - 4 * grid;
-  if (n64 > static_cast<long long>(std::numeric_limits<Index>::max()) ||
-      nnz64 > static_cast<long long>(std::numeric_limits<Index>::max())) {
+  if (nnz64 > static_cast<long long>(std::numeric_limits<Index>::max())) {
     throw SparseError("poisson_2d: grid_n is too large for 32-bit CSR dimensions");
   }
   const Index n = static_cast<Index>(n64);

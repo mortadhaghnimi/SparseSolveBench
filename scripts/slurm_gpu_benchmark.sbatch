@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Slurm GPU SpMV benchmark. GPU type, time limit, partition, toolkit module and
-# output directory are intentionally not hard-coded.
+# Slurm GPU SpMV validation and benchmark. Site-specific account, partition,
+# GPU type and module names are intentionally not hard-coded.
 #
-# Submit with site-specific resources, for example:
+# Submit with placeholders, for example:
 #   export CUDA_MODULE=cuda
-#   export OUTPUT_DIR="$PWD/results/spmv"
-#   sbatch --partition="$PARTITION" --gres="$GPU_GRES" --time="$TIME_LIMIT" \
-#          --export=ALL scripts/slurm_gpu_benchmark.sbatch
+#   export GCC_MODULE=gcc
+#   export CMAKE_MODULE=cmake
+#   sbatch --account="$ACCOUNT" --partition="$PARTITION" --gres="$GPU_GRES" \
+#          --time="$TIME_LIMIT" --cpus-per-task="$CPUS" --export=ALL \
+#          scripts/slurm_gpu_benchmark.sbatch
 #
-# GPU_GRES might be "gpu:1" or "gpu:1" plus a site GPU type constraint.
-# Do not assume a particular partition or module name.
+# GPU_GRES might be "gpu:1" or a site-specific GPU constraint.
 
 #SBATCH --job-name=sparse-spmv
 #SBATCH --nodes=1
@@ -20,23 +21,39 @@
 set -euo pipefail
 
 ROOT_DIR="${SLURM_SUBMIT_DIR:-$(pwd)}"
-BUILD_DIR="${BUILD_DIR:-${ROOT_DIR}/build}"
-OUTPUT_DIR="${OUTPUT_DIR:-${ROOT_DIR}/results/spmv}"
+BUILD_DIR="${BUILD_DIR:-${ROOT_DIR}/build-slurm-${SLURM_JOB_ID:-manual}}"
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+OUTPUT_DIR="${OUTPUT_DIR:-${ROOT_DIR}/results/spmv/slurm_${STAMP}_${SLURM_JOB_ID:-manual}}"
 CUDA_MODULE="${CUDA_MODULE:-}"
+GCC_MODULE="${GCC_MODULE:-}"
+CMAKE_MODULE="${CMAKE_MODULE:-}"
 MATRIX_PATH="${MATRIX_PATH:-}"
 POISSON_N="${POISSON_N:-128}"
 PRECISION="${PRECISION:-both}"
 WARMUP="${WARMUP:-5}"
 REPEATS="${REPEATS:-25}"
 IMPL="${IMPL:-all}"
+THREADS="${THREADS:-${SLURM_CPUS_PER_TASK:-1}}"
 
-if [[ -n "${CUDA_MODULE}" ]]; then
+load_module() {
+  local name="$1"
+  if [[ -z "${name}" ]]; then
+    return 0
+  fi
   if command -v module >/dev/null 2>&1; then
-    module load "${CUDA_MODULE}"
+    module load "${name}"
   else
-    echo "CUDA_MODULE=${CUDA_MODULE} was set, but 'module' is not available." >&2
+    echo "Module ${name} was requested, but 'module' is not available." >&2
     exit 1
   fi
+}
+
+load_module "${GCC_MODULE}"
+load_module "${CMAKE_MODULE}"
+load_module "${CUDA_MODULE}"
+
+if [[ -n "${SLURM_CPUS_PER_TASK:-}" && -z "${OMP_NUM_THREADS:-}" ]]; then
+  export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK}"
 fi
 
 require_cuda_gpu() {
@@ -62,50 +79,55 @@ require_cuda_gpu() {
 
 require_cuda_gpu
 
+if [[ "${IMPL}" == "cpu" || "${IMPL}" == "cpu_reference" ]]; then
+  echo "Slurm GPU validation requires a GPU implementation, not a CPU-only --impl." >&2
+  exit 1
+fi
+
 mkdir -p "${OUTPUT_DIR}"
 cd "${ROOT_DIR}"
 
-if [[ ! -x "${BUILD_DIR}/cpp/spmv_benchmark" && ! -x "${BUILD_DIR}/cpp/spmv_benchmark.exe" ]]; then
-  if ! command -v nvcc >/dev/null 2>&1; then
-    echo "nvcc was not found. Load a CUDA toolkit before GPU validation." >&2
-    exit 1
-  fi
-  cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON
-  cmake --build "${BUILD_DIR}" --parallel
+{
+  echo "timestamp_utc=${STAMP}"
+  echo "host=$(hostname)"
+  echo "git_commit=$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+  echo "git_status=$(git status --porcelain 2>/dev/null | wc -l)"
+  echo "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}"
+  echo "OMP_NUM_THREADS=${OMP_NUM_THREADS:-unset}"
+  echo "SLURM_CPUS_PER_TASK=${SLURM_CPUS_PER_TASK:-unset}"
+  nvidia-smi
+  command -v nvcc >/dev/null 2>&1 && nvcc --version || echo "nvcc missing"
+  command -v cmake >/dev/null 2>&1 && cmake --version | head -n 1 || echo "cmake missing"
+  command -v g++ >/dev/null 2>&1 && g++ --version | head -n 1 || echo "g++ missing"
+} | tee "${OUTPUT_DIR}/environment.txt"
+
+if ! command -v nvcc >/dev/null 2>&1; then
+  echo "nvcc was not found. Load a CUDA toolkit before GPU validation." >&2
+  exit 1
 fi
 
+cmake -S "${ROOT_DIR}" -B "${BUILD_DIR}" -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON
+cmake --build "${BUILD_DIR}" --parallel
+
 BENCH="${BUILD_DIR}/cpp/spmv_benchmark"
-if [[ ! -x "${BENCH}" ]]; then
-  BENCH="${BUILD_DIR}/cpp/spmv_benchmark.exe"
-fi
 GPU_TESTS="${BUILD_DIR}/cpp/sparse_gpu_tests"
-if [[ ! -x "${GPU_TESTS}" ]]; then
-  GPU_TESTS="${BUILD_DIR}/cpp/sparse_gpu_tests.exe"
-fi
-if [[ ! -x "${BENCH}" || ! -x "${GPU_TESTS}" ]]; then
+CPU_TESTS="${BUILD_DIR}/cpp/sparse_cpu_tests"
+if [[ ! -x "${BENCH}" || ! -x "${GPU_TESTS}" || ! -x "${CPU_TESTS}" ]]; then
   echo "CUDA GPU benchmark binaries are missing after the build." >&2
   exit 1
 fi
 
-if [[ "${IMPL}" == "cpu" ]]; then
-  echo "Slurm GPU validation requires a GPU implementation, not --impl cpu." >&2
-  exit 1
-fi
-
-CSV_PATH="${OUTPUT_DIR}/spmv_benchmark_${SLURM_JOB_ID:-manual}.csv"
-ARGS=(--precision "${PRECISION}" --impl "${IMPL}" --warmup "${WARMUP}" --repeats "${REPEATS}" --csv "${CSV_PATH}")
-if [[ -n "${MATRIX_PATH}" ]]; then
-  ARGS+=(--matrix "${MATRIX_PATH}")
-else
-  ARGS+=(--poisson "${POISSON_N}")
-fi
-
-echo "Host: $(hostname)"
-echo "CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES:-unset}"
-nvidia-smi
 set +e
-"${GPU_TESTS}"
-gpu_status=$?
+"${CPU_TESTS}" | tee "${OUTPUT_DIR}/cpu_tests.log"
+cpu_status=${PIPESTATUS[0]}
+set -e
+if [[ "${cpu_status}" -ne 0 ]]; then
+  exit "${cpu_status}"
+fi
+
+set +e
+"${GPU_TESTS}" | tee "${OUTPUT_DIR}/gpu_tests.log"
+gpu_status=${PIPESTATUS[0]}
 set -e
 if [[ "${gpu_status}" -eq 77 ]]; then
   echo "GPU tests were skipped because CUDA or a GPU is unavailable." >&2
@@ -114,8 +136,20 @@ fi
 if [[ "${gpu_status}" -ne 0 ]]; then
   exit "${gpu_status}"
 fi
+if grep -q "SKIPPED" "${OUTPUT_DIR}/gpu_tests.log"; then
+  echo "GPU tests reported SKIPPED. A skipped GPU test is not a pass." >&2
+  exit 1
+fi
 
-bench_log="${OUTPUT_DIR}/spmv_benchmark_${SLURM_JOB_ID:-manual}.log"
+CSV_PATH="${OUTPUT_DIR}/spmv_benchmark.csv"
+ARGS=(--precision "${PRECISION}" --impl "${IMPL}" --warmup "${WARMUP}" --repeats "${REPEATS}" --threads "${THREADS}" --csv "${CSV_PATH}")
+if [[ -n "${MATRIX_PATH}" ]]; then
+  ARGS+=(--matrix "${MATRIX_PATH}")
+else
+  ARGS+=(--poisson "${POISSON_N}")
+fi
+
+bench_log="${OUTPUT_DIR}/spmv_benchmark.log"
 set +e
 "${BENCH}" "${ARGS[@]}" | tee "${bench_log}"
 bench_status=${PIPESTATUS[0]}
@@ -132,3 +166,4 @@ if grep -q "no CUDA device is available" "${bench_log}"; then
   exit 1
 fi
 echo "Wrote ${CSV_PATH}"
+echo "Wrote ${OUTPUT_DIR}"

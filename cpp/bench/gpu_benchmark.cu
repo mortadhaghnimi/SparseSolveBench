@@ -6,9 +6,11 @@
 #include "sparse/cuda_check.hpp"
 #include "sparse/cuda_spmv.hpp"
 #include "sparse/exception.hpp"
+#include "sparse/matrix_stats.hpp"
 
 #include <chrono>
 #include <memory>
+#include <string>
 #include <vector>
 
 namespace sparse {
@@ -56,10 +58,18 @@ void launch_compute(Backend backend, CusparseCsrSpmv<T>* plan, Index nrows,
   if (nrows == 0) {
     return;
   }
+  if (backend == Backend::Cusparse && plan == nullptr) {
+    return;
+  }
   if (backend == Backend::CudaThreadPerRow) {
     launch_spmv_thread_per_row(nrows, rows, cols, vals, x, y);
   } else if (backend == Backend::CudaWarpPerRow) {
     launch_spmv_warp_per_row(nrows, rows, cols, vals, x, y);
+  } else if (backend == Backend::CudaShortRows) {
+    launch_spmv_short_rows(nrows, rows, cols, vals, x, y);
+  } else if (backend == Backend::CudaGeneratedLpr8 ||
+             backend == Backend::CudaGeneratedLpr16) {
+    launch_spmv_generated(backend, nrows, rows, cols, vals, x, y);
   } else if (backend == Backend::Cusparse) {
     if (plan == nullptr) {
       throw SparseError("cuSPARSE plan was not created");
@@ -74,7 +84,7 @@ template <typename T>
 void prepare_compute(Backend backend, CusparseCsrSpmv<T>* plan, const T* x, T* y) {
   if (backend == Backend::Cusparse) {
     if (plan == nullptr) {
-      throw SparseError("cuSPARSE plan was not created");
+      return;
     }
     plan->prepare(x, y);
   }
@@ -99,9 +109,14 @@ BenchmarkRecord benchmark_gpu_spmv(Backend backend, const CsrMatrix<T>& matrix,
     throw SparseError("benchmark_gpu_spmv: warmup must be >= 0 and repeats >= 1");
   }
 
+  const Backend resolved = resolve_cuda_backend(backend, characterize_csr(matrix));
+
   BenchmarkRecord record;
   record.device = cuda_device_name();
   record.implementation = backend_name(backend);
+  if (backend == Backend::CudaAdaptive) {
+    record.implementation = std::string("cuda_adaptive:") + backend_name(resolved);
+  }
   record.precision = precision_name<T>();
   record.matrix_name = matrix_name;
   record.nrows = matrix.nrows();
@@ -133,10 +148,11 @@ BenchmarkRecord benchmark_gpu_spmv(Backend backend, const CsrMatrix<T>& matrix,
                                  cudaMemcpyHostToDevice));
   }
 
-  CusparseHandle handle;
+  std::unique_ptr<CusparseHandle> handle;
   std::unique_ptr<CusparseCsrSpmv<T>> plan;
-  if (backend == Backend::Cusparse) {
-    plan = std::make_unique<CusparseCsrSpmv<T>>(handle, matrix.nrows(), matrix.ncols(),
+  if (resolved == Backend::Cusparse && matrix.nnz() > 0) {
+    handle = std::make_unique<CusparseHandle>();
+    plan = std::make_unique<CusparseCsrSpmv<T>>(*handle, matrix.nrows(), matrix.ncols(),
                                                matrix.nnz(), d_rows.get(), d_cols.get(),
                                                d_vals.get());
   }
@@ -155,9 +171,9 @@ BenchmarkRecord benchmark_gpu_spmv(Backend backend, const CsrMatrix<T>& matrix,
     }
   };
 
-  prepare_compute(backend, plan.get(), d_x.get(), d_y.get());
+  prepare_compute(resolved, plan.get(), d_x.get(), d_y.get());
   for (int i = 0; i < warmup; ++i) {
-    launch_compute(backend, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
+    launch_compute(resolved, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
                    d_vals.get(), d_x.get(), d_y.get());
   }
   SPARSE_CUDA_CHECK(cudaDeviceSynchronize());
@@ -169,7 +185,7 @@ BenchmarkRecord benchmark_gpu_spmv(Backend backend, const CsrMatrix<T>& matrix,
     CudaEvent stop;
     SPARSE_CUDA_CHECK(cudaDeviceSynchronize());
     SPARSE_CUDA_CHECK(cudaEventRecord(start.get()));
-    launch_compute(backend, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
+    launch_compute(resolved, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
                    d_vals.get(), d_x.get(), d_y.get());
     SPARSE_CUDA_CHECK(cudaEventRecord(stop.get()));
     SPARSE_CUDA_CHECK(cudaEventSynchronize(stop.get()));
@@ -181,7 +197,7 @@ BenchmarkRecord benchmark_gpu_spmv(Backend backend, const CsrMatrix<T>& matrix,
   for (int i = 0; i < repeats; ++i) {
     SPARSE_CUDA_CHECK(cudaDeviceSynchronize());
     const auto wall_start = std::chrono::steady_clock::now();
-    launch_compute(backend, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
+    launch_compute(resolved, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
                    d_vals.get(), d_x.get(), d_y.get());
     SPARSE_CUDA_CHECK(cudaDeviceSynchronize());
     const auto wall_stop = std::chrono::steady_clock::now();
@@ -190,8 +206,8 @@ BenchmarkRecord benchmark_gpu_spmv(Backend backend, const CsrMatrix<T>& matrix,
 
   for (int i = 0; i < warmup; ++i) {
     copy_x();
-    prepare_compute(backend, plan.get(), d_x.get(), d_y.get());
-    launch_compute(backend, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
+    prepare_compute(resolved, plan.get(), d_x.get(), d_y.get());
+    launch_compute(resolved, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
                    d_vals.get(), d_x.get(), d_y.get());
     copy_y();
     SPARSE_CUDA_CHECK(cudaDeviceSynchronize());
@@ -210,8 +226,8 @@ BenchmarkRecord benchmark_gpu_spmv(Backend backend, const CsrMatrix<T>& matrix,
     SPARSE_CUDA_CHECK(cudaEventRecord(h2d_start.get()));
     copy_x();
     SPARSE_CUDA_CHECK(cudaEventRecord(h2d_stop.get()));
-    prepare_compute(backend, plan.get(), d_x.get(), d_y.get());
-    launch_compute(backend, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
+    prepare_compute(resolved, plan.get(), d_x.get(), d_y.get());
+    launch_compute(resolved, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
                    d_vals.get(), d_x.get(), d_y.get());
     SPARSE_CUDA_CHECK(cudaEventRecord(d2h_start.get()));
     copy_y();
@@ -245,15 +261,16 @@ BenchmarkRecord benchmark_gpu_spmv(Backend backend, const CsrMatrix<T>& matrix,
                                    cudaMemcpyHostToDevice));
     }
 
-    CusparseHandle cold_handle;
+    std::unique_ptr<CusparseHandle> cold_handle;
     std::unique_ptr<CusparseCsrSpmv<T>> cold_plan;
-    if (backend == Backend::Cusparse) {
+    if (resolved == Backend::Cusparse && matrix.nnz() > 0) {
+      cold_handle = std::make_unique<CusparseHandle>();
       cold_plan = std::make_unique<CusparseCsrSpmv<T>>(
-          cold_handle, matrix.nrows(), matrix.ncols(), matrix.nnz(), cold_rows.get(),
+          *cold_handle, matrix.nrows(), matrix.ncols(), matrix.nnz(), cold_rows.get(),
           cold_cols.get(), cold_vals.get());
       cold_plan->prepare(cold_x.get(), cold_y.get());
     }
-    launch_compute(backend, cold_plan.get(), matrix.nrows(), cold_rows.get(),
+    launch_compute(resolved, cold_plan.get(), matrix.nrows(), cold_rows.get(),
                    cold_cols.get(), cold_vals.get(), cold_x.get(), cold_y.get());
     if (pinned_y.size() > 0) {
       SPARSE_CUDA_CHECK(cudaMemcpy(pinned_y.get(), cold_y.get(),
@@ -267,8 +284,8 @@ BenchmarkRecord benchmark_gpu_spmv(Backend backend, const CsrMatrix<T>& matrix,
   }
 
   copy_x();
-  prepare_compute(backend, plan.get(), d_x.get(), d_y.get());
-  launch_compute(backend, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
+  prepare_compute(resolved, plan.get(), d_x.get(), d_y.get());
+  launch_compute(resolved, plan.get(), matrix.nrows(), d_rows.get(), d_cols.get(),
                  d_vals.get(), d_x.get(), d_y.get());
   copy_y();
   SPARSE_CUDA_CHECK(cudaDeviceSynchronize());

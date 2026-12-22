@@ -38,3 +38,7 @@ Testing/
 !/results/spmv/rtx8000_207ca26/bcsstk14.csv
 !/results/spmv/rtx8000_207ca26/poisson256.csv
 /data/matrices/*.gz
+/data/matrices/*.tar.gz
+/data/matrices/*.mtx
+!/data/matrices/bcsstk14.mtx
+/results/spmv/*.meta.json

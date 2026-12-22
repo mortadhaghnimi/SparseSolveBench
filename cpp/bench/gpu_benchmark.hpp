@@ -14,6 +14,8 @@ struct TimingStats {
   double max_ms = 0.0;
   double mean_ms = 0.0;
   double stddev_ms = 0.0;
+  double p25_ms = 0.0;
+  double p75_ms = 0.0;
   int samples = 0;
 };
 
@@ -55,6 +57,11 @@ struct BenchmarkRecord {
 
 TimingStats summarize_timings(std::vector<double> samples_ms);
 
+struct CpuBenchmarkOptions {
+  CpuComputeKind kind = CpuComputeKind::Reference;
+  int threads = 1;
+};
+
 template <typename T>
 CorrectnessReport verify_against_cpu(Backend backend, const CsrMatrix<T>& matrix,
                                      const std::vector<T>& x);
@@ -62,6 +69,11 @@ CorrectnessReport verify_against_cpu(Backend backend, const CsrMatrix<T>& matrix
 template <typename T>
 BenchmarkRecord benchmark_cpu_spmv(const CsrMatrix<T>& matrix, const std::vector<T>& x,
                                   const std::string& matrix_name, int warmup, int repeats);
+
+template <typename T>
+BenchmarkRecord benchmark_cpu_compute(const CsrMatrix<T>& matrix, const std::vector<T>& x,
+                                     const std::string& matrix_name, int warmup, int repeats,
+                                     CpuComputeKind kind, int threads);
 
 #ifdef SPARSE_HAS_CUDA
 template <typename T>

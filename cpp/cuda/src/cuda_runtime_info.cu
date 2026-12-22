@@ -31,9 +31,50 @@ std::string cuda_device_name(int device) {
   return std::string(prop.name);
 }
 
+int cuda_runtime_version() {
+  int version = 0;
+  const cudaError_t status = cudaRuntimeGetVersion(&version);
+  if (status != cudaSuccess) {
+    cudaGetLastError();
+    return 0;
+  }
+  return version;
+}
+
+int cuda_driver_version() {
+  int version = 0;
+  const cudaError_t status = cudaDriverGetVersion(&version);
+  if (status != cudaSuccess) {
+    cudaGetLastError();
+    return 0;
+  }
+  return version;
+}
+
+int cuda_device_compute_major(int device) {
+  if (device < 0 || device >= cuda_device_count()) {
+    return 0;
+  }
+  cudaDeviceProp prop{};
+  SPARSE_CUDA_CHECK(cudaGetDeviceProperties(&prop, device));
+  return prop.major;
+}
+
+int cuda_device_compute_minor(int device) {
+  if (device < 0 || device >= cuda_device_count()) {
+    return 0;
+  }
+  cudaDeviceProp prop{};
+  SPARSE_CUDA_CHECK(cudaGetDeviceProperties(&prop, device));
+  return prop.minor;
+}
+
 bool backend_available(Backend backend) {
   if (backend == Backend::Cpu) {
     return true;
+  }
+  if (!is_gpu_backend(backend) || std::string(backend_name(backend)) == "unknown") {
+    return false;
   }
   return cuda_device_available();
 }

@@ -2,176 +2,173 @@
 
 [![Numerical Tests](https://github.com/mortadhaghnimi/SparseSolveBench/actions/workflows/tests.yml/badge.svg)](https://github.com/mortadhaghnimi/SparseSolveBench/actions/workflows/tests.yml)
 
-A reproducible benchmark of sparse linear solvers and preconditioners for two-dimensional PDEs. The experiments compare convergence, setup cost, solve time and factorization fill using controlled problems with known manufactured solutions.
+SparseSolveBench is a reproducible sparse linear-algebra project. The compiled
+core is a C++17 CSR SpMV stack with a high-precision CPU reference,
+compute-only serial and OpenMP CPU paths, custom CUDA kernels, a small
+deterministic kernel generator, and a cuSPARSE generic-API reference. The
+Python side remains a solver and preconditioner study for two-dimensional PDEs.
 
-Built with Python, NumPy and SciPy. The focus is on interpreting solver behavior and reproducing the measurements on a local machine.
+Verified GPU measurements currently come from commit `207ca26` on a Quadro
+RTX 8000 with CUDA 12.9. On those two recorded matrices, warp-per-row had the
+smallest FP64 kernel median on BCSSTK14 (0.009824 ms) and thread-per-row had
+the smallest FP64 kernel median on Poisson n=256 (0.01112 ms). Those rankings
+are specific to that revision, those inputs, and that GPU.
 
-The repository also contains a C++17 CSR SpMV stack with custom CUDA kernels, a cuSPARSE generic-API reference, and CPU/GPU correctness checks. The latest recorded measurements are summarized below.
-
-## C++/CUDA SpMV summary
-
-The latest files [results/spmv/rtx8000_207ca26/bcsstk14.csv](results/spmv/rtx8000_207ca26/bcsstk14.csv) and [results/spmv/rtx8000_207ca26/poisson256.csv](results/spmv/rtx8000_207ca26/poisson256.csv) report median times from commit `207ca26` on a Quadro RTX 8000 and a serial CPU SpMV reference on an Intel Xeon Gold 6230 on the same node. Kernel, resident and per-call timings use 10 warm-up iterations and 50 repeats. One-shot timing uses 1 warm-up and 50 repeats. Every recorded row has `correctness_passed=1`.
-
-Kernel speedup below is the serial CPU reference median divided by the GPU `kernel_event` median. That ratio compares a host CPU SpMV with a device-resident CUDA or cuSPARSE kernel. It is a kernel-only comparison. Host-visible latency is reported separately.
-
-| Case | Precision | Fastest recorded kernel | Kernel median (ms) | Kernel speedup vs CPU reference | cuSPARSE kernel median (ms) |
-| --- | --- | --- | ---: | ---: | ---: |
-| BCSSTK14, 1806 × 1806, nnz 63454 | FP64 | warp-per-row | 0.009824 | 12.59× | 0.016432 |
-| Poisson n=256, 65536 × 65536, nnz 326656 | FP64 | thread-per-row | 0.01112 | 64.73× | 0.025408 |
-
-The serial CPU reference medians for those FP64 cases are 0.123698 ms on BCSSTK14 and 0.719818 ms on Poisson n=256. Host-visible latency is larger than the kernel time. For Poisson n=256 FP64, thread-per-row `per_call_wall` is 0.11374 ms, including H2D of `x`, SpMV and D2H of `y` with the matrix resident. That per-call median is still faster than the CPU reference. The corresponding `oneshot_wall` median is 2.04002 ms. One-shot timing uses 1 warm-up and 50 repeats, and includes allocation, matrix upload and the output copy; that cold-start time is slower than the serial CPU reference.
-
-These two cases do not establish performance on other sparsity patterns or devices. Full kernel, resident, per-call and one-shot tables are in [Recorded GPU results](#recorded-gpu-results). Earlier RTX 8000 CSVs remain in [bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv). BCSSTK14 is taken from the NIST Matrix Market archive; see [data/matrices/README.md](data/matrices/README.md).
-
-## Results at a glance
-
-The baseline contains 64 configurations for Poisson and convection–diffusion problems. A separate variable-coefficient experiment adds 24 configurations.
-
-For variable diffusion on a 96 × 96 interior grid, CG required the following iterations at a relative tolerance of 1e-10.
-
-| Coefficient parameter c | No preconditioner | Jacobi |
-| --- | ---: | ---: |
-| 0 | 264 | 264 |
-| 9 | 539 | 348 |
-| 99 | 678 | 366 |
-
-The coefficient is a(x, y) = 1 + cx. At c = 99, Jacobi reduced the iteration count by about 46% for this manufactured problem. The constant-coefficient case provides a useful control. Results depend on the problem, right-hand side and tolerance.
-
-![Convection–diffusion convergence](figures/convdiff_convergence.png)
-
-## Experiments
-
-- **Poisson:** five-point finite differences on a uniform square grid with homogeneous Dirichlet boundaries. CG is tested with and without Jacobi.
-- **Convection–diffusion:** upwind and centered discretizations of a nonsymmetric operator. Restarted GMRES is compared with no preconditioner, Jacobi and two ILU settings.
-- **Variable diffusion:** a conservative face-flux discretization of `-div(a grad u) = f`. Shared face coefficients preserve symmetry. Positive coefficients and homogeneous Dirichlet boundaries give an SPD system suitable for CG.
-
-The forcing terms are derived from a smooth manufactured solution. The benchmark records true residuals and solution errors. For the baseline, setup and solve times are reported separately, along with ILU fill and GMRES restart counts.
-
-## Run locally
-
-Requires Python 3.10 or later.
+Minimal CPU reproduction:
 
 ```bash
-python -m venv .venv
-# macOS / Linux
-source .venv/bin/activate
-# Windows PowerShell, instead
-# .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m pytest -q
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/cpp/spmv_benchmark --poisson 64 --precision fp64 --impl cpu_serial_compute --csv results/spmv/cpu_smoke.csv
 ```
 
-Run from the repository root.
+Detailed historical GPU tables are in [Recorded results](#recorded-results).
+New GPU kernels, the compute-only CPU baselines, and the expanded matrix set
+still need measurement on a CUDA machine.
+
+## Project overview
+
+The repository has two connected parts:
+
+- Python experiments compare CG and GMRES, with and without preconditioners,
+  on manufactured 2D PDE problems.
+- The C++/CUDA library multiplies a CSR matrix by a dense vector. Iterative
+  solvers such as CG and GMRES repeatedly need that product. This compiled
+  code implements SpMV, not a complete GPU solver.
+
+Author: Mortadha Ghnimi, M.S. Artificial Intelligence, Grand Valley State
+University.
+
+## Architecture
+
+| Component | Role |
+| --- | --- |
+| `cpp/include/sparse/csr_matrix.hpp` | CSR storage, validation, duplicate summation |
+| `cpp/include/sparse/cpu_spmv.hpp` | High-precision correctness reference |
+| `cpp/include/sparse/cpu_compute.hpp` | Serial and OpenMP compute-only SpMV |
+| `cpp/cuda/src/cuda_spmv.cu` | Thread-per-row, warp-per-row, short-row, generated, and adaptive launches |
+| `cpp/cuda/src/cusparse_spmv.cu` | cuSPARSE generic-API reference |
+| `scripts/generate_spmv_kernels.py` | Deterministic generator for 8- and 16-lane kernels |
+| `cpp/bench/spmv_benchmark.cpp` | Timed benchmark with a metadata sidecar |
+
+Aliasing of `x` and `y` is unsupported. CSR indices are 32-bit. Unknown backend
+names are rejected.
+
+## Quick start CPU
+
+Requires CMake 3.20+ and a C++17 compiler. OpenMP is optional.
 
 ```bash
-# Baseline benchmark and figures
-python -m src.benchmark
-
-# Separate variable-coefficient experiment
-python -m src.variable_benchmark
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/cpp/sparse_cpu_tests
+./build/cpp/spmv_benchmark --bcsstk14 --precision fp64 --impl all --csv results/spmv/bcsstk14_cpu.csv
 ```
 
-The benchmark writes outputs under `results/` and may overwrite the checked-in measurements. Copy those files first if you want to retain the original run. Timing depends on hardware, library versions and background load.
+Windows CPU-only with MinGW and Ninja:
 
-## Results and documentation
-
-- [Baseline results](results/benchmark_results.csv) and [environment](results/environment.json)
-- [Convergence traces](results/convergence_traces.json)
-- [Variable-coefficient results](results/variable_diffusion.csv) and [experiment notes](reports/variable_diffusion.md)
-- [Technical report](reports/technical_report.md) and [final review](FINAL_REVIEW.md)
-- [Time breakdown](figures/convdiff_time_breakdown.png) and [Poisson iterations](figures/poisson_iterations.png)
-- Latest SpMV timings: [BCSSTK14](results/spmv/rtx8000_207ca26/bcsstk14.csv) and [Poisson n=256](results/spmv/rtx8000_207ca26/poisson256.csv) from commit `207ca26`
-- Historical SpMV timings: [BCSSTK14 v2](results/spmv/bcsstk14_timed_v2.csv) and [Poisson n=256 v2](results/spmv/poisson256_timed_v2.csv)
-
-The baseline timings were collected on a four-core Windows laptop under concurrent CPU load. Baseline total time is the sum of independently measured median setup and solve times. ILU setup includes conversion to CSC. The variable-coefficient timings use a separate procedure and should not be compared directly with the baseline timings.
-
-## Project layout
-
-```text
-src/                    Problem builders, solvers and benchmark runners
-tests/                  Numerical and regression tests
-results/                CSV and JSON outputs
-figures/                Generated plots
-reports/                Mathematical and experimental notes
-cpp/                    C++/CUDA CSR library, tests and SpMV benchmark
-data/matrices/          BCSSTK14 Matrix Market input
-scripts/                Slurm and Compute Sanitizer helpers
+```powershell
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF
+cmake --build build
+ctest --test-dir build --output-on-failure
+.\build\cpp\sparse_cpu_tests.exe
+.\build\cpp\spmv_benchmark.exe --poisson 64 --precision fp64 --impl cpu_serial_compute --csv results\spmv\spmv_cpu.csv
 ```
 
-## Scope
+`--impl cpu` remains accepted and maps to `cpu_reference`.
 
-The Python experiments use structured 2D grids and manufactured solutions. They do not test nonlinear multiphysics systems or establish performance on distributed hardware. ILU results reflect the SciPy implementation and the tested machine. The C++/CUDA SpMV section below reports compiled CPU and GPU measurements for two matrices.
+## Quick start CUDA
 
-## C++/CUDA CSR SpMV
+CUDA builds need the CUDA toolkit, including cuSPARSE. On Windows, CUDA
+compilation requires the MSVC toolchain.
 
-The compiled stack implements CSR SpMV in C++17 for CPU, custom CUDA kernels and cuSPARSE. Python experiments and historical result files remain unchanged. A short summary is at the top of this README.
-
-### What was implemented
-
-- CSR matrix storage with validation of dimensions, row offsets and column indices
-- Serial CPU reference SpMV in FP32 and FP64
-- Matrix Market loading for real sparse matrices, including symmetric expansion
-- Deterministic synthetic generators: identity, 2D Poisson, rectangular bands and irregular random sparsity. Poisson generation rejects grid sizes whose dimension or nnz would overflow 32-bit CSR indices
-- CUDA thread-per-row and warp-per-row SpMV kernels
-- cuSPARSE generic-API SpMV used as the vendor reference
-- Automated correctness tests and a standalone benchmark executable
-
-### How CSR SpMV works
-
-A CSR matrix stores three arrays: `values`, `col_indices` and `row_offsets`. Row `i` occupies indices `[row_offsets[i], row_offsets[i+1])`. The product `y = A x` is
-
-```text
-for i in 0 .. nrows-1:
-    y[i] = sum(values[k] * x[col_indices[k]] for k in row_offsets[i] .. row_offsets[i+1]-1)
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+./build/cpp/sparse_gpu_tests
+./build/cpp/spmv_benchmark --bcsstk14 --precision both --impl all --csv results/spmv/bcsstk14.csv
 ```
 
-Empty rows contribute `y[i] = 0`. Rectangular matrices are allowed: `x` has length `ncols` and `y` has length `nrows`. Column indices in a row do not have to be sorted for the reference product.
+GitHub-hosted CI does not run GPU tests. GPU validation is local or on a
+cluster. See [Clipper validation](reports/clipper_validation.md).
 
-### Custom CUDA kernels
+Additional matrices can be downloaded without committing the files:
 
-- **Thread-per-row.** One thread owns one matrix row and walks that row's nonzeros. This is simple and correct for irregular row lengths, but long rows leave neighboring threads idle.
-- **Warp-per-row.** One warp of 32 threads owns one row. Lane `ℓ` processes nonzeros `start+ℓ, start+ℓ+32, ...`, then a `__shfl_down_sync` reduction writes `y[i]` from lane 0. Empty rows and rows shorter than a warp are handled naturally.
+```bash
+python scripts/download_matrices.py --dest data/matrices
+./build/cpp/spmv_benchmark --matrix data/matrices/west0479.mtx --precision fp64 --impl all --csv results/spmv/west0479.csv
+```
 
-Both kernels read the CSR row bounds instead of assuming a constant row length. Device buffers use RAII, and CUDA/cuSPARSE calls are checked.
+## Correctness tests
 
-The cuSPARSE path uses `cusparseCreateCsr`, dense vector descriptors and `cusparseSpMV` with `CUSPARSE_SPMV_ALG_DEFAULT`. Custom kernels and cuSPARSE consume the same CSR arrays, vectors and precision.
+CPU tests cover known products, empty rows, irregular rows, rectangular
+matrices, unsorted columns, duplicates, deterministic random inputs, invalid
+CSR data, malformed Matrix Market files, Poisson overflow guards, serial and
+OpenMP agreement with the reference, BCSSTK14, NaN/Inf comparison failures,
+and aliasing rejection.
 
-### Correctness checks
+GPU tests, when a CUDA device is present, execute every GPU backend, including
+zero-nnz custom kernels, and compare against the CPU reference and the other
+GPU backends. A zero-nnz cuSPARSE product is defined as a zero fill because
+this project does not construct a cuSPARSE SpMV plan for a structurally empty
+matrix. Skipped GPU tests return code 77. CTest treats that skip as a
+non-failure. The Slurm job treats the same skip as a failure.
 
-CPU tests cover known products, empty rows, irregular rows, rectangular matrices, unsorted columns, deterministic random cases, invalid CSR inputs, Matrix Market files, zero-sized dimensions and BCSSTK14. GPU tests compare every GPU backend with the CPU reference on the same inputs, including BCSSTK14.
-
-The benchmark also verifies each backend against the CPU reference before timing and again after the timed GPU runs. A failed check aborts the run, so timings are not reported for an incorrect product.
-
-SpMV comparisons use a row-magnitude scale:
+Comparisons use
 
 ```text
 |candidate_i - reference_i| <= atol + rtol * sum_k |A_ik * x_k|
 ```
 
-`max_rel_error` in the CSV is the maximum, over rows, of `|candidate_i - reference_i| / sum_k |A_ik * x_k|` when that row magnitude is positive. It is normalized by the row magnitude. This remains meaningful when cancellation makes the reference value small. `max_abs_error` is the maximum absolute difference.
+`max_rel_error` is the maximum row-magnitude-normalized error. It is not
+conventional relative error against `|reference_i|`.
 
-FP64 checks are tighter than FP32 checks because accumulation order differs across CPU, CUDA and cuSPARSE. CPU tests do not require a CUDA device. If GPU tests are built without a visible device, they print `SKIPPED` and return the CTest skip code 77. CTest treats that skip as a non-failure. The Slurm GPU job treats the same skip as a failure.
+## Benchmark methodology
 
-### Benchmark timing
+Timing scopes:
 
-`spmv_benchmark` uses warm-up runs and repeated trials. Each reported time is a median, with sample standard deviation, minimum and maximum as variability measures. The recorded GPU runs used 10 warm-up iterations and 50 repeats for kernel, resident and per-call timings. One-shot timing uses 1 warm-up and 50 repeats.
+- `kernel_event`: CUDA events around resident SpMV
+- `resident_wall`: host clock around repeated resident SpMV plus synchronization
+- `per_call_wall`: H2D(`x`) + SpMV + D2H(`y`), matrix resident
+- `oneshot_wall`: cold allocation, upload, optional cuSPARSE setup, and the product
 
-GPU measurements are separated and labeled as follows:
+CPU names:
 
-- **`kernel_event`**: CUDA events around the SpMV kernel or `cusparseSpMV` call only. The CSR matrix, `x` and `y` are already on the device. Descriptor setup is outside the timed region.
-- **`resident_wall`**: host `steady_clock` around one resident SpMV plus `cudaDeviceSynchronize`. This is the host-visible cost of repeated SpMV after setup.
-- **`per_call_wall`**: host clock around H2D(`x`) + SpMV + D2H(`y`), with `cudaDeviceSynchronize`. The matrix remains resident. Setup is excluded.
-- **`oneshot_wall`**: host clock around a cold execution that allocates device buffers, uploads the CSR matrix, performs cuSPARSE handle/descriptor/workspace setup when that backend is selected, copies `x`, runs SpMV and copies `y` back. One-shot timing uses 1 warm-up and 50 repeats.
+- `cpu_reference`: validates CSR on every call and accumulates in higher precision
+- `cpu_serial_compute`: validates once, reuses output storage, accumulates in the working precision
+- `cpu_openmp_compute`: the same compute-only loop with OpenMP
 
-Pinned host buffers are used for the timed vector transfers. CUDA-event H2D and D2H times are also recorded for the per-call path.
+New GPU-versus-CPU comparisons should use a compute-only CPU path as the
+denominator. Historical CSVs used the name `cpu` for the serial reference.
 
-The CPU measurement is a serial host reference used for correctness. Each timed CPU call is `cpu_spmv`, measured with `std::chrono::steady_clock`. That call validates the CSR arrays, checks that `x` has length `ncols`, allocates or resets `y`, then walks each row. FP32 accumulation uses `double`; FP64 accumulation uses `long double`. The result is stored back in the working precision. The implementation is a scalar loop. The recorded CPU time includes CSR validation and the higher-precision accumulator. After timing, the CPU output is compared with itself, so the CPU correctness row is a self-check. The three GPU wall-clock labels apply to GPU paths only; those CSV columns repeat the same CPU host-clock statistics.
+Each reported time is a median, with sample standard deviation, minimum,
+maximum, and, in the sidecar, p25/p75 and sample counts. One-shot timing uses
+1 warm-up when the requested warm-up is positive. A failed correctness check
+aborts the run.
 
-CSV rows include device name, implementation, precision, dimensions, nnz, correctness status, error maxima and the labeled timing columns. Historical Python results under `results/` are not modified. Earlier SpMV CSV files used a different schema and should not be mixed with these measurements.
+The current cuSPARSE kernel path no longer calls `cusparseSetStream` inside
+`multiply_prepared`. Custom-kernel benchmarks no longer create a cuSPARSE
+handle. Those methodology changes mean new timings should not be mixed with
+the historical CSVs without stating the revision.
 
-### Recorded GPU results
+Sidecar metadata is written next to the CSV as `<csv>.meta.json`.
 
-The tables below use the median times in [results/spmv/rtx8000_207ca26/bcsstk14.csv](results/spmv/rtx8000_207ca26/bcsstk14.csv) and [results/spmv/rtx8000_207ca26/poisson256.csv](results/spmv/rtx8000_207ca26/poisson256.csv). Kernel, resident and per-call timings used 10 warm-up iterations and 50 timed repeats on a Quadro RTX 8000. One-shot timing uses 1 warm-up and 50 repeats. The CPU reference ran on an Intel Xeon Gold 6230 on the same node. Kernel speedup is the serial CPU reference median divided by the GPU `kernel_event` median for the same matrix and precision. CPU times are host-clock measurements of the serial reference SpMV. GPU kernel times are CUDA events and exclude transfers.
+## Recorded results
+
+The tables below use the median times in
+[results/spmv/rtx8000_207ca26/bcsstk14.csv](results/spmv/rtx8000_207ca26/bcsstk14.csv)
+and
+[results/spmv/rtx8000_207ca26/poisson256.csv](results/spmv/rtx8000_207ca26/poisson256.csv).
+They belong to commit `207ca26`. Kernel, resident, and per-call timings used
+10 warm-up iterations and 50 repeats. One-shot timing used 1 warm-up and 50
+repeats. The CPU column is the serial reference on an Intel Xeon Gold 6230.
+The GPU is a Quadro RTX 8000.
+
+Kernel speedup is the serial CPU reference median divided by the GPU
+`kernel_event` median. That ratio mixes a host CPU clock with CUDA-event
+kernel time.
 
 | Matrix | Precision | Implementation | Kernel median (ms) | Kernel speedup vs CPU reference |
 | --- | --- | --- | ---: | ---: |
@@ -192,10 +189,6 @@ The tables below use the median times in [results/spmv/rtx8000_207ca26/bcsstk14.
 | Poisson n=256 | FP64 | warp-per-row | 0.124928 | 5.76× |
 | Poisson n=256 | FP64 | cuSPARSE | 0.025408 | 28.33× |
 
-BCSSTK14 is 1806 × 1806 with 63454 CSR nonzeros after symmetric expansion. Poisson n=256 is 65536 × 65536 with 326656 nonzeros. Every recorded row has `correctness_passed=1`.
-
-Kernel speedup is a device-resident comparison. Host-visible latency is the host wall-clock cost of repeated or cold SpMV. The same CSVs record those medians:
-
 | Matrix | Precision | Implementation | Resident (ms) | Per-call (ms) | One-shot (ms) |
 | --- | --- | --- | ---: | ---: | ---: |
 | BCSSTK14 | FP64 | CPU reference | 0.123698 | 0.123698 | 0.123698 |
@@ -207,88 +200,118 @@ Kernel speedup is a device-resident comparison. Host-visible latency is the host
 | Poisson n=256 | FP64 | warp-per-row | 0.126882 | 0.228663 | 2.15472 |
 | Poisson n=256 | FP64 | cuSPARSE | 0.027771 | 0.130754 | 2.0729 |
 
-**Resident** time is repeated SpMV after the matrix and vectors are already on the device. **Per-call** time adds H2D of `x` and D2H of `y` with the matrix kept resident. **One-shot** time starts from a cold device state and includes allocation, matrix upload, optional cuSPARSE setup, the SpMV and the output copy. One-shot timing uses 1 warm-up and 50 repeats. On these two matrices, GPU per-call medians remain faster than the serial CPU reference, while one-shot GPU medians are slower because setup dominates a single product.
+Clipper validation of commit `207ca26` reported 89 CPU checks, 60 GPU checks,
+and Compute Sanitizer memcheck with 0 errors. CUDA 12.9 is recorded from that
+validation report.
 
-Warp-per-row is the fastest recorded kernel on BCSSTK14. Thread-per-row is the fastest recorded kernel on the regular 5-point Poisson matrix. Those rankings are specific to these inputs and this GPU.
+Earlier RTX 8000 files remain in
+[bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and
+[poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv).
 
-Earlier RTX 8000 measurements remain in [bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv). Those historical files keep their original values and are not mixed with the commit `207ca26` tables above.
+No new GPU performance numbers are claimed for the current working tree.
 
-### Validation note
-
-Clipper validation of commit `207ca26` used CUDA 12.9 and a Quadro RTX 8000. The reported outcome was 89 CPU checks, 60 GPU checks, zero failures, and Compute Sanitizer with 0 errors. The CPU suite reports 91 checks on a CPU-only build because two CUDA-unavailable dispatch checks run only when no GPU backend is present. The copied result directory contains the benchmark CSVs. Test and sanitizer logs were not copied with those CSVs. CUDA 12.9 is recorded here from that validation report; the CSV files themselves store the device name and timings.
-
-### Numerical verification
-
-The timed runs compared every backend with the CPU reference using the row-magnitude bound above. All 16 rows in the commit `207ca26` CSV files report `correctness_passed=1`. For BCSSTK14 FP32, the largest absolute difference is 1536 for thread-per-row; the corresponding `max_rel_error` is 2.84627e-07. That relative value is the absolute difference divided by the row magnitude `sum_k |A_ik * x_k|`, which is large for this matrix. Absolute error alone is therefore not a useful pass/fail test for BCSSTK14.
-
-### Limitations
-
-These measurements cover two matrices, one serial CPU reference and one GPU. They do not establish performance on other sparsity patterns, multi-GPU systems or later CUDA toolkits. The CPU figures are serial reference timings. Kernel timings exclude transfers and setup. Per-call and one-shot times include host-side synchronization and are the relevant figures for a single SpMV or a cold start. CPU kernel speedups mix a host CPU clock with GPU CUDA-event times. Resident, per-call and one-shot comparisons use host clocks on both sides.
-
-BCSSTK14 is redistributed from the NIST Matrix Market archive of the Harwell-Boeing collection. See [data/matrices/README.md](data/matrices/README.md) for the source URL and citation.
-
-### Build and run
-
-CPU-only builds need CMake 3.20+ and a C++17 compiler. CUDA builds also need the CUDA toolkit, including cuSPARSE. On Windows, CUDA compilation requires the MSVC toolchain.
-
-Linux CPU or CUDA:
+## Profiling workflow
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
-./build/cpp/sparse_cpu_tests
-./build/cpp/sparse_gpu_tests
-./build/cpp/spmv_benchmark --poisson 64 --precision both --impl all --csv results/spmv/spmv_benchmark.csv
+bash scripts/profile_nsight.sh --mode check --build-dir build --poisson 32 --impl cuda_thread_per_row --output-dir results/spmv/nsight_check
+bash scripts/profile_nsight.sh --mode metrics --build-dir build --poisson 32 --impl cuda_thread_per_row --output-dir results/spmv/nsight_metrics
 ```
 
-Linux CPU-only:
+Nsight metric names depend on the installed tool and GPU. Query them before
+collecting a report. Profiling conclusions are pending until a real report is
+collected. See [reports/performance_analysis.md](reports/performance_analysis.md).
+
+## Limitations
+
+- Historical GPU results cover two matrices, one serial CPU reference, and one GPU.
+- The current workstation used for this revision has no CUDA toolkit, so CUDA
+  compilation and GPU execution remain unverified here.
+- The adaptive dispatch rule is a heuristic and can lose.
+- The kernel generator emits only two lane mappings.
+- Estimated bandwidth from `scripts/analyze_spmv_results.py` is an algorithmic
+  byte model, not measured DRAM traffic.
+- 32-bit indices limit the supported matrix size.
+- This is a research benchmark, not a production sparse-solver library.
+
+## Reproducibility
+
+Historical CSVs are unchanged. New runs should write to a unique output path.
+Matrix provenance, download URLs, and checksums are in
+[data/matrices/manifest.json](data/matrices/manifest.json). Structural
+statistics are in
+[data/matrices/characterization.json](data/matrices/characterization.json).
+
+Useful documents:
+
+- [SpMV technical report](reports/spmv_technical_report.md)
+- [Performance analysis notes](reports/performance_analysis.md)
+- [Interview preparation](reports/interview_prep.md)
+- [Clipper validation guide](reports/clipper_validation.md)
+- [Python technical report](reports/technical_report.md)
+
+## Python PDE experiments
+
+The baseline contains 64 configurations for Poisson and convection–diffusion
+problems. A separate variable-coefficient experiment adds 24 configurations.
+
+For variable diffusion on a 96 × 96 interior grid, CG required the following
+iterations at a relative tolerance of 1e-10.
+
+| Coefficient parameter c | No preconditioner | Jacobi |
+| --- | ---: | ---: |
+| 0 | 264 | 264 |
+| 9 | 539 | 348 |
+| 99 | 678 | 366 |
+
+The coefficient is a(x, y) = 1 + cx. At c = 99, Jacobi reduced the iteration
+count by about 46% for this manufactured problem.
+
+![Convection–diffusion convergence](figures/convdiff_convergence.png)
+
+Requires Python 3.10 or later.
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+python -m venv .venv
+# macOS / Linux
+source .venv/bin/activate
+# Windows PowerShell, instead
+# .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m src.benchmark
+python -m src.variable_benchmark
 ```
 
-Windows CPU-only with MinGW and Ninja:
+Python outputs:
 
-```powershell
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF
-cmake --build build
-ctest --test-dir build --output-on-failure
-.\build\cpp\sparse_cpu_tests.exe
-.\build\cpp\spmv_benchmark.exe --poisson 64 --precision fp64 --impl cpu --csv results\spmv\spmv_cpu.csv
+- [Baseline results](results/benchmark_results.csv) and [environment](results/environment.json)
+- [Convergence traces](results/convergence_traces.json)
+- [Variable-coefficient results](results/variable_diffusion.csv) and [experiment notes](reports/variable_diffusion.md)
+- [Technical report](reports/technical_report.md) and [final review](FINAL_REVIEW.md)
+
+The Python experiments use structured 2D grids and manufactured solutions. They
+do not test nonlinear multiphysics systems.
+
+## Project layout
+
+```text
+src/                    Problem builders, solvers and benchmark runners
+tests/                  Numerical and regression tests
+results/                CSV and JSON outputs
+figures/                Generated plots
+reports/                Mathematical, SpMV, and validation notes
+cpp/                    C++/CUDA CSR library, tests and SpMV benchmark
+data/matrices/          Matrix manifest, characterization, and BCSSTK14
+scripts/                Download, generation, profiling, Slurm, sanitizer
 ```
 
-Windows CUDA with Visual Studio and the CUDA toolkit:
+## References
 
-```powershell
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
-```
-
-A Matrix Market file can be passed with `--matrix path/to/matrix.mtx`. BCSSTK14 can be selected with `--bcsstk14` when `data/matrices/bcsstk14.mtx` is present.
-
-```bash
-./build/cpp/spmv_benchmark --bcsstk14 --precision both --impl all --csv results/spmv/bcsstk14.csv
-```
-
-### GPU tests, sanitizer and Slurm
-
-GitHub-hosted CI builds and runs the CPU C++ tests only. GPU validation is local or on a cluster:
-
-```bash
-./build/cpp/sparse_gpu_tests
-compute-sanitizer --tool memcheck ./build/cpp/sparse_gpu_tests
-bash scripts/run_compute_sanitizer.sh
-```
-
-`scripts/slurm_gpu_benchmark.sbatch` is a portable Slurm template. The job requires `nvidia-smi`, a visible NVIDIA GPU and a CUDA-enabled build. GPU tests that skip because CUDA or a GPU is missing fail the job. Pass the partition, GPU resource and time limit at submit time, and set `CUDA_MODULE` and `OUTPUT_DIR` for the target cluster.
-
-```bash
-export CUDA_MODULE=cuda
-export OUTPUT_DIR="$PWD/results/spmv"
-sbatch --partition="$PARTITION" --gres="$GPU_GRES" --time="$TIME_LIMIT" \
-       --export=ALL scripts/slurm_gpu_benchmark.sbatch
-```
+- Y. Saad, *Iterative Methods for Sparse Linear Systems*, 2nd ed., SIAM, 2003.
+- N. Bell and M. Garland, "Implementing Sparse Matrix-Vector Multiplication on Throughput-Oriented Processors," SC '09.
+- NVIDIA cuSPARSE documentation: https://docs.nvidia.com/cuda/cusparse/
+- NVIDIA CUDA Runtime API: https://docs.nvidia.com/cuda/cuda-runtime-api/
+- NVIDIA Nsight Compute CLI: https://docs.nvidia.com/nsight-compute/NsightComputeCli/
+- R. F. Boisvert, R. Pozo, K. Remington, R. Barrett, and J. J. Dongarra, "Matrix Market: A Web Resource for Test Matrix Collections," 1997.
+- T. A. Davis and Y. Hu, "The University of Florida Sparse Matrix Collection," ACM TOMS 38(1), 2011.
+- Matrix sources: [data/matrices/README.md](data/matrices/README.md)

@@ -15,6 +15,9 @@ void cpu_spmv(const CsrMatrix<T>& matrix, const std::vector<T>& x, std::vector<T
   if (x.size() != static_cast<std::size_t>(matrix.ncols())) {
     throw SparseError("cpu_spmv: x length must equal ncols");
   }
+  if (!x.empty() && !y.empty() && x.data() == y.data()) {
+    throw SparseError("cpu_spmv: aliased x and y buffers are unsupported");
+  }
   y.assign(static_cast<std::size_t>(matrix.nrows()), T(0));
 
   using Accumulator = std::conditional_t<std::is_same_v<T, float>, double, long double>;

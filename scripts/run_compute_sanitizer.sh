@@ -27,6 +27,18 @@ if [[ ! -x "${GPU_TESTS}" ]]; then
   exit 1
 fi
 
+set +e
+"${GPU_TESTS}"
+gpu_status=$?
+set -e
+if [[ "${gpu_status}" -eq 77 ]]; then
+  echo "GPU tests were skipped. Compute Sanitizer validation requires a CUDA device." >&2
+  exit 1
+fi
+if [[ "${gpu_status}" -ne 0 ]]; then
+  exit "${gpu_status}"
+fi
+
 "${SANITIZER}" --tool memcheck --error-exitcode 1 "${GPU_TESTS}"
 "${SANITIZER}" --tool racecheck --error-exitcode 1 "${GPU_TESTS}"
 "${SANITIZER}" --tool memcheck --error-exitcode 1 \

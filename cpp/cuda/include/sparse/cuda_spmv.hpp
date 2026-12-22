@@ -1,6 +1,7 @@
 #pragma once
 
 #include "sparse/csr_matrix.hpp"
+#include "sparse/matrix_stats.hpp"
 #include "sparse/types.hpp"
 
 #include <cuda_runtime.h>
@@ -22,8 +23,20 @@ void launch_spmv_warp_per_row(Index nrows, const Index* row_offsets,
                               cudaStream_t stream = nullptr);
 
 template <typename T>
+void launch_spmv_short_rows(Index nrows, const Index* row_offsets,
+                            const Index* col_indices, const T* values, const T* x, T* y,
+                            cudaStream_t stream = nullptr);
+
+template <typename T>
+void launch_spmv_generated(Backend backend, Index nrows, const Index* row_offsets,
+                           const Index* col_indices, const T* values, const T* x, T* y,
+                           cudaStream_t stream = nullptr);
+
+Backend resolve_cuda_backend(Backend backend, const MatrixStats& stats);
+
+template <typename T>
 void cuda_spmv_host(Backend backend, const CsrMatrix<T>& matrix, const std::vector<T>& x,
-                    std::vector<T>& y);
+                    std::vector<T>& y, cudaStream_t stream = nullptr);
 
 class CusparseHandle {
  public:
