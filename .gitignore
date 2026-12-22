@@ -17,3 +17,17 @@ Thumbs.db
 *.swp
 .vscode/
 .idea/
+
+# C++ / CUDA build artifacts
+/build/
+/build-*/
+/cpp/build/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+CTestTestfile.cmake
+Testing/
+
+# Local SpMV benchmark output (historical Python results stay tracked)
+/results/spmv/

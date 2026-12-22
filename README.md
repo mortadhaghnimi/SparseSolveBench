@@ -73,8 +73,131 @@ tests/                  Numerical and regression tests
 results/                CSV and JSON outputs
 figures/                Generated plots
 reports/                Mathematical and experimental notes
+cpp/                    C++/CUDA CSR library, tests and SpMV benchmark
+scripts/                Slurm and Compute Sanitizer helpers
 ```
 
 ## Scope
 
 The experiments use structured 2D grids and manufactured solutions. They do not test nonlinear multiphysics systems or establish performance on distributed hardware. ILU results reflect the SciPy implementation and the tested machine. Future work could include anisotropic operators, multigrid, multiple right-hand sides and compiled backends.
+
+## C++/CUDA CSR SpMV
+
+This repository also contains a C++17 compressed sparse row (CSR) SpMV stack for CPU, custom CUDA kernels and a cuSPARSE reference. The Python experiments and historical files under `results/` are unchanged.
+
+### What was implemented
+
+- CSR matrix storage with validation of dimensions, row offsets and column indices
+- CPU reference SpMV in FP32 and FP64
+- Matrix Market loading for real sparse matrices, including symmetric expansion
+- Deterministic synthetic generators: identity, 2D Poisson, rectangular bands and irregular random sparsity
+- CUDA thread-per-row and warp-per-row SpMV kernels
+- cuSPARSE generic-API SpMV used as the vendor reference
+- Automated correctness tests and a standalone benchmark executable
+
+### How CSR SpMV works
+
+A CSR matrix stores three arrays: `values`, `col_indices` and `row_offsets`. Row `i` occupies indices `[row_offsets[i], row_offsets[i+1])`. The product `y = A x` is
+
+```text
+for i in 0 .. nrows-1:
+    y[i] = sum(values[k] * x[col_indices[k]] for k in row_offsets[i] .. row_offsets[i+1]-1)
+```
+
+Empty rows contribute `y[i] = 0`. Rectangular matrices are allowed: `x` has length `ncols` and `y` has length `nrows`. Column indices in a row do not have to be sorted for the reference product.
+
+### Custom CUDA kernels
+
+- **Thread-per-row.** One thread owns one matrix row and walks that row's nonzeros. This is simple and correct for irregular row lengths, but long rows leave neighboring threads idle.
+- **Warp-per-row.** One warp of 32 threads owns one row. Lane `ℓ` processes nonzeros `start+ℓ, start+ℓ+32, ...`, then a `__shfl_down_sync` reduction writes `y[i]` from lane 0. Empty rows and rows shorter than a warp are handled naturally.
+
+Both kernels read the CSR row bounds instead of assuming a constant row length. Device buffers use RAII, and CUDA/cuSPARSE calls are checked.
+
+The cuSPARSE path uses `cusparseCreateCsr`, dense vector descriptors and `cusparseSpMV` with `CUSPARSE_SPMV_ALG_DEFAULT`. Custom kernels and cuSPARSE consume the same CSR arrays, vectors and precision.
+
+### Correctness checks
+
+CPU tests cover known products, empty rows, irregular rows, rectangular matrices, unsorted columns, deterministic random cases, invalid CSR inputs, Matrix Market files and zero-sized dimensions. GPU tests compare CPU, both custom kernels and cuSPARSE on the same inputs.
+
+Comparisons use mixed absolute/relative tolerances:
+
+```text
+|candidate - reference| <= atol + rtol * |reference|
+```
+
+FP64 checks are tighter than FP32 checks because accumulation order differs across CPU, CUDA and cuSPARSE. CPU tests do not require a CUDA device. If GPU tests are built without a visible device, they print `SKIPPED` and return the CTest skip code 77.
+
+### Benchmark timing
+
+`spmv_benchmark` reports median times after warm-up runs and repeated measurements.
+
+- CPU: `std::chrono::steady_clock` around the reference SpMV
+- GPU kernel: CUDA events around the SpMV launch, with synchronization
+- GPU H2D: CUDA events around the transfer of `x` after the matrix is already resident
+- GPU D2H: CUDA events around the transfer of `y`
+- GPU end-to-end: CUDA events spanning H2D(`x`) + kernel + D2H(`y`)
+- One-time matrix upload is recorded separately as `matrix_h2d_ms`
+
+CSV rows include device name, implementation, precision, dimensions, nnz and the timing columns. No speedup is claimed until those measurements have been collected on the target GPU.
+
+### Build and run
+
+CPU-only builds need CMake 3.20+ and a C++17 compiler. CUDA builds also need the CUDA toolkit, including cuSPARSE. On Windows, CUDA compilation requires the MSVC toolchain.
+
+Linux CPU or CUDA:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+./build/cpp/sparse_cpu_tests
+./build/cpp/sparse_gpu_tests
+./build/cpp/spmv_benchmark --poisson 64 --precision both --impl all --csv results/spmv/spmv_benchmark.csv
+```
+
+Linux CPU-only:
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+Windows CPU-only with MinGW and Ninja:
+
+```powershell
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=OFF
+cmake --build build
+ctest --test-dir build --output-on-failure
+.\build\cpp\sparse_cpu_tests.exe
+.\build\cpp\spmv_benchmark.exe --poisson 64 --precision fp64 --impl cpu --csv results\spmv\spmv_cpu.csv
+```
+
+Windows CUDA with Visual Studio and the CUDA toolkit:
+
+```powershell
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+A Matrix Market file can be passed with `--matrix path/to/matrix.mtx`.
+
+### GPU tests, sanitizer and Slurm
+
+GitHub-hosted CI builds and runs the CPU C++ tests only. GPU validation is local or on a cluster:
+
+```bash
+./build/cpp/sparse_gpu_tests
+compute-sanitizer --tool memcheck ./build/cpp/sparse_gpu_tests
+bash scripts/run_compute_sanitizer.sh
+```
+
+`scripts/slurm_gpu_benchmark.sbatch` is a portable Slurm template. Pass the partition, GPU resource and time limit at submit time, and set `CUDA_MODULE` and `OUTPUT_DIR` for the target cluster.
+
+```bash
+export CUDA_MODULE=cuda
+export OUTPUT_DIR="$PWD/results/spmv"
+sbatch --partition="$PARTITION" --gres="$GPU_GRES" --time="$TIME_LIMIT" \
+       --export=ALL scripts/slurm_gpu_benchmark.sbatch
+```
