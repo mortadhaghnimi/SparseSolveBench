@@ -229,16 +229,16 @@ def _canonical_implementation(name: str) -> str:
     return name
 
 
-def _archived_run_medians():
+def _archived_run_medians(root_name="cross_arch_clean_e2d9933"):
     import csv
     import statistics
 
     records = []
-    root = ROOT / "results" / "spmv" / "cross_arch"
+    root = ROOT / "results" / "spmv" / root_name
     for csv_path in root.rglob("*.csv"):
         if "dry_protocol" in csv_path.parts or csv_path.parent.name == "analysis":
             continue
-        gpu = csv_path.parts[csv_path.parts.index("cross_arch") + 1]
+        gpu = csv_path.parts[csv_path.parts.index(root_name) + 1]
         with csv_path.open(encoding="utf-8", newline="") as handle:
             for row in csv.DictReader(handle):
                 records.append(
@@ -299,22 +299,32 @@ def test_internship_report_tables_match_archived_csv_medians():
             actual = _median_of_three(records, median, gpu, case, impl, scope)
             assert claimed == f"{actual:.7f}", (gpu, case, impl, scope, claimed, actual)
 
-    assert "0.0146725" in report
-    assert "0.0081955" in report
-    assert "0.0362855" in report
-    assert "0.0188685" in report
-    assert "0.0099565" in report
-    assert "0.0043135" in report
-    assert "0.0400335" in report
-    assert "0.0339155" in report
-    assert "0.0373075" in report
-    assert "0.0395435" in report
-    assert "0.0240415" in report
-    assert "0.0165435" in report
-    assert "0.0349745" in report
+    assert "0.0154145" in report
+    assert "0.0080955" in report
+    assert "0.0078615" in report
+    assert "0.0093305" in report
+    assert "0.0089805" in report
+    assert "0.0096825" in report
+    assert "0.0080595" in report
+    assert "0.0085505" in report
+    assert "0.0122725" in report
+    assert "0.0393645" in report
+    assert "0.0526665" in report
+    assert "0.0071425" in report
+    assert "0.0244245" in report
+    assert "0.0348895" in report
+    assert "0.0350635" in report
+    assert "e2d99332b820333ff0d6cb177d65cd0c2eef1dd5" in report
+    assert "git_worktree=clean" in report
+    assert "864716" in report and "864717" in report and "864718" in report
     assert "dirty worktree" in report
-    assert "not from a verified clean revision" in report
     assert "864625" in report and "864626" in report and "864627" in report
+    assert "kernel_event" in report
+    assert "resident_wall" in report
+    assert "per_call_wall" in report
+    assert "oneshot_wall" in report
+    assert "cpu_serial_compute" in report
+    assert "13 errors" in report
 
 
 def test_archived_jobs_remain_dirty_worktree_measurements():
@@ -333,6 +343,45 @@ def test_archived_jobs_remain_dirty_worktree_measurements():
         assert "git_commit=de7bc6bc031fcb927174c31e6e4f60f4b5a0817c" in env
         assert manifest["git_worktree"] == "dirty"
         assert manifest["git_commit"] == "de7bc6bc031fcb927174c31e6e4f60f4b5a0817c"
+
+
+def test_clean_jobs_report_clean_source_commit():
+    expected = {
+        "rtx8000": "864716",
+        "h100": "864717",
+        "v100s": "864718",
+    }
+    commit = "e2d99332b820333ff0d6cb177d65cd0c2eef1dd5"
+    csv_count = 0
+    sidecar_count = 0
+    for gpu, job_id in expected.items():
+        job_dir = ROOT / "results" / "spmv" / "cross_arch_clean_e2d9933" / gpu
+        env = (job_dir / "environment.txt").read_text(encoding="utf-8")
+        manifest = __import__("json").loads((job_dir / "run_manifest.json").read_text(encoding="utf-8"))
+        assert f"git_commit={commit}" in env
+        assert "git_status=0" in env
+        assert f"SLURM_JOB_ID={job_id}" in env
+        assert manifest["git_commit"] == commit
+        assert manifest["git_worktree"] == "clean"
+        csv_paths = [
+            path
+            for path in job_dir.rglob("*.csv")
+            if path.parent.name != "analysis"
+        ]
+        assert len(csv_paths) == 30
+        csv_count += len(csv_paths)
+        for csv_path in csv_paths:
+            sidecar = __import__("json").loads(
+                (csv_path.parent / f"{csv_path.name}.meta.json").read_text(encoding="utf-8")
+            )
+            sidecar_count += 1
+            assert sidecar["git_commit"] == commit
+            assert sidecar["git_worktree"] == "clean"
+            assert sidecar["warmup"] == 10
+            assert sidecar["repeats"] == 50
+            assert sidecar["oneshot_warmup"] == 1
+    assert csv_count == 90
+    assert sidecar_count == 90
 
 
 def test_cross_arch_slurm_script_honors_build_and_output_dirs():
@@ -370,6 +419,9 @@ def test_gitignore_tracks_review_artifacts_and_excludes_generated_noise():
     assert not ignored("results/spmv/cross_arch/rtx8000/20261222T053524Z_864625/environment.txt")
     assert not ignored("results/spmv/cross_arch_review/timing_summary.csv")
     assert not ignored("results/spmv/cross_arch_review/heldout_fp64_kernel_medians.png")
+    assert not ignored("results/spmv/cross_arch_clean_e2d9933/rtx8000/environment.txt")
+    assert not ignored("results/spmv/cross_arch_clean_review/timing_summary.csv")
+    assert not ignored("results/spmv/cross_arch_clean_review/clean_vs_dirty.csv")
     assert ignored("results/spmv/cross_arch/dry_protocol/foo.csv")
     assert ignored("build-xarch-1/CMakeCache.txt")
     assert ignored("slurm-xarch-1.out")

@@ -1,0 +1,107 @@
+{
+  "archive": "results\\spmv\\cross_arch_clean_e2d9933",
+  "campaign": "clean",
+  "expected_commit": "e2d99332b820333ff0d6cb177d65cd0c2eef1dd5",
+  "clean_source_revision_claimed": true,
+  "git_status_meaning": "scripts/slurm_cross_arch_spmv.sbatch records git_status as the line count of `git status --porcelain`. These clean-source jobs recorded git_status=0 and sidecar git_worktree=clean for commit e2d99332b820333ff0d6cb177d65cd0c2eef1dd5.",
+  "porcelain_listing_present": false,
+  "jobs": [
+    {
+      "gpu_label": "rtx8000",
+      "job_id": "864716",
+      "job_dir": "results\\spmv\\cross_arch_clean_e2d9933\\rtx8000",
+      "host": "g005.clipper.gvsu.edu",
+      "gpu_from_nvidia_smi": "|   0  Quadro RTX 8000                On  |   00000000:D8:00.0 Off |                    0 |",
+      "git_commit": "e2d99332b820333ff0d6cb177d65cd0c2eef1dd5",
+      "git_status_porcelain_lines": 0,
+      "git_worktree": "clean",
+      "sidecar_worktrees": [
+        "clean"
+      ],
+      "cpu_models": [
+        "Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz"
+      ],
+      "gpu_models": [
+        "Quadro RTX 8000"
+      ],
+      "csv_files": 30,
+      "cpu_tests": "141 checks, 0 failures",
+      "gpu_tests": "198 checks, 0 failures",
+      "skipped_optional_matrices": [
+        "ash219",
+        "bcsstk13",
+        "bcsstk17",
+        "gemat11",
+        "nos5",
+        "west0479"
+      ],
+      "fingerprints_unique_per_case": true
+    },
+    {
+      "gpu_label": "h100",
+      "job_id": "864717",
+      "job_dir": "results\\spmv\\cross_arch_clean_e2d9933\\h100",
+      "host": "g051.clipper.gvsu.edu",
+      "gpu_from_nvidia_smi": "|   0  NVIDIA H100 NVL                Off |   00000000:41:00.0 Off |                    0 |",
+      "git_commit": "e2d99332b820333ff0d6cb177d65cd0c2eef1dd5",
+      "git_status_porcelain_lines": 0,
+      "git_worktree": "clean",
+      "sidecar_worktrees": [
+        "clean"
+      ],
+      "cpu_models": [
+        "Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz"
+      ],
+      "gpu_models": [
+        "NVIDIA H100 NVL"
+      ],
+      "csv_files": 30,
+      "cpu_tests": "141 checks, 0 failures",
+      "gpu_tests": "198 checks, 0 failures",
+      "skipped_optional_matrices": [
+        "ash219",
+        "bcsstk13",
+        "bcsstk17",
+        "gemat11",
+        "nos5",
+        "west0479"
+      ],
+      "fingerprints_unique_per_case": true
+    },
+    {
+      "gpu_label": "v100s",
+      "job_id": "864718",
+      "job_dir": "results\\spmv\\cross_arch_clean_e2d9933\\v100s",
+      "host": "g002.clipper.gvsu.edu",
+      "gpu_from_nvidia_smi": "|   0  Tesla V100S-PCIE-32GB          On  |   00000000:D8:00.0 Off |                  Off |",
+      "git_commit": "e2d99332b820333ff0d6cb177d65cd0c2eef1dd5",
+      "git_status_porcelain_lines": 0,
+      "git_worktree": "clean",
+      "sidecar_worktrees": [
+        "clean"
+      ],
+      "cpu_models": [
+        "Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz"
+      ],
+      "gpu_models": [
+        "Tesla V100S-PCIE-32GB"
+      ],
+      "csv_files": 30,
+      "cpu_tests": "141 checks, 0 failures",
+      "gpu_tests": "198 checks, 0 failures",
+      "skipped_optional_matrices": [
+        "ash219",
+        "bcsstk13",
+        "bcsstk17",
+        "gemat11",
+        "nos5",
+        "west0479"
+      ],
+      "fingerprints_unique_per_case": true
+    }
+  ],
+  "issues": [],
+  "ok": true,
+  "record_count": 1800,
+  "fingerprint_mismatches": {}
+}

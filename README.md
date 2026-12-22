@@ -8,27 +8,30 @@ compute-only serial and OpenMP CPU paths, custom CUDA kernels, a small
 deterministic kernel generator, and a cuSPARSE generic-API reference. The
 Python side remains a solver and preconditioner study for two-dimensional PDEs.
 
-Clipper jobs 864625, 864626, and 864627 measured the current kernels on a
-Quadro RTX 8000, an NVIDIA H100 NVL, and a Tesla V100S. The jobs recorded
-commit `de7bc6b` and a dirty worktree: `git_status` porcelain line counts were
-6, 4, and 6. Those counts mean the source tree was not clean; the dirty paths
-were not archived. Held-out FP64 kernel medians, taken as the median of three
-independent runs, favored a custom backend over cuSPARSE on every measured
-held-out case. Examples: H100 Poisson n=512 thread-per-row 0.0090560 ms versus
-cuSPARSE 0.0201600 ms; RTX 8000 Poisson n=512 thread-per-row 0.0508800 ms versus
-cuSPARSE 0.0632160 ms; V100S Poisson n=512 adaptive/short/thread 0.0378880 ms
-versus cuSPARSE 0.0399360 ms. cuSPARSE did win three held-out FP64 per-call
-comparisons: V100S Poisson n=512, H100 random 2048, and H100 skewed 2048.
-One-shot GPU times were slower than the same-job serial CPU baseline on all 63
-held-out FP64 run-cases because setup and transfers dominate a single SpMV.
-Adaptive dispatch often selected thread-per-row on short irregular matrices
-and lost to a short-row or generated mapping, with held-out FP64 regret up to
-2.0. Details are in
+Clean-source Clipper jobs 864716, 864717, and 864718 measured the current
+kernels on a Quadro RTX 8000, an NVIDIA H100 NVL, and a Tesla V100S. Those
+jobs recorded commit `e2d9933`, `git_status` porcelain line count 0, and
+`git_worktree=clean`. Held-out FP64 `kernel_event` medians, taken as the
+median of three independent runs, favored a custom backend over cuSPARSE on
+every measured held-out case. Examples: H100 Poisson n=512 thread-per-row
+0.0092160 ms versus cuSPARSE 0.0206400 ms; RTX 8000 Poisson n=512
+thread-per-row 0.0509440 ms versus cuSPARSE 0.0630080 ms; V100S Poisson n=512
+adaptive/short/thread 0.0378880 ms versus cuSPARSE 0.0399200 ms. cuSPARSE won
+two held-out FP64 `per_call_wall` comparisons: H100 random 2048 and H100
+skewed 2048. Those per-call wins are host-visible repeated-call times, not
+kernel times. One-shot GPU times were slower than the same-job
+`cpu_serial_compute` baseline on all 63 held-out FP64 run-cases because setup
+and transfers dominate a single SpMV. Adaptive dispatch often selected
+thread-per-row on short irregular matrices and lost to a short-row or
+generated mapping, with held-out FP64 regret up to 2.0. Details are in
 [reports/nvidia_internship_review.md](reports/nvidia_internship_review.md).
 
-Historical RTX 8000 tables from commit `207ca26` remain in
-[Recorded results](#recorded-results). Those older rankings used a different
-revision and methodology. A100 SM80 remains optional and unmeasured.
+Earlier Clipper jobs 864625, 864626, and 864627 recorded commit `de7bc6b` on a
+dirty worktree and remain archived separately. Historical RTX 8000 tables from
+commit `207ca26` remain in [Recorded results](#recorded-results). Those older
+rankings used a different revision and methodology. A100 SM80 remains optional
+and unmeasured. cuSPARSE racecheck failures are a separate finding and are
+summarized under [Compute Sanitizer](#compute-sanitizer).
 
 Minimal CPU reproduction:
 
@@ -268,10 +271,10 @@ logs, CSVs, sidecars, manifests, environment metadata, and analysis files.
 paths remain available, but a clean-source rerun should not use them.
 
 A100 SM80 support remains optional and is unused on Clipper, which does not
-list an A100 GRES. Jobs 864625, 864626, and 864627 recorded commit `de7bc6b`
-on a dirty worktree. Those archived directories stay the historical record
-and must not be relabeled as clean-source measurements. Import a later rerun
-into a new stamp directory; do not copy over
+list an A100 GRES. Clean-source jobs 864716, 864717, and 864718 are imported
+under `results/spmv/cross_arch_clean_e2d9933/`. Jobs 864625, 864626, and
+864627 recorded commit `de7bc6b` on a dirty worktree. Those archived
+directories stay the historical record and must not be relabeled as clean-source measurements. Do not copy over
 `results/spmv/cross_arch/rtx8000/20261222T053524Z_864625/`,
 `results/spmv/cross_arch/h100/20261222T053523Z_864626/`, or
 `results/spmv/cross_arch/v100s/20261222T053524Z_864627/`.
@@ -360,13 +363,13 @@ Earlier RTX 8000 files remain in
 [bcsstk14_timed_v2.csv](results/spmv/bcsstk14_timed_v2.csv) and
 [poisson256_timed_v2.csv](results/spmv/poisson256_timed_v2.csv).
 
-Clipper jobs 864625, 864626, and 864627 recorded V100S, RTX 8000, and H100 NVL
-timings for commit `de7bc6b` on a dirty worktree. Those archived jobs remain
-dirty-worktree measurements. The aggregated review tables are in
-[results/spmv/cross_arch_review/timing_summary.csv](results/spmv/cross_arch_review/timing_summary.csv).
-A100 measurement remains pending and is optional. The historical `207ca26`
-tables above are unchanged. A later clean-source rerun should be imported
-beside these directories, not over them.
+Clean-source Clipper jobs 864716, 864717, and 864718 recorded V100S, RTX 8000,
+and H100 NVL timings for commit `e2d9933`. The aggregated clean review tables
+are in
+[results/spmv/cross_arch_clean_review/timing_summary.csv](results/spmv/cross_arch_clean_review/timing_summary.csv).
+Jobs 864625, 864626, and 864627 remain dirty-worktree measurements under
+`results/spmv/cross_arch/`. A100 measurement remains pending and is optional.
+The historical `207ca26` tables above are unchanged.
 
 ## Profiling workflow
 
@@ -384,9 +387,10 @@ collected. See [reports/performance_analysis.md](reports/performance_analysis.md
 - Historical GPU results cover two matrices, one serial CPU reference, and one GPU.
 - The current workstation used for this revision has no CUDA toolkit, so CUDA
   compilation and GPU execution remain unverified here.
-- Clipper jobs 864625, 864626, and 864627 measured SM70, SM75, and SM90.
-  Those jobs recorded commit `de7bc6b` on a dirty worktree. SM80 / A100
-  remains unmeasured. Optional public matrices were skipped because the
+- Clean-source Clipper jobs 864716, 864717, and 864718 measured SM70, SM75,
+  and SM90 from commit `e2d9933`. Earlier jobs 864625, 864626, and 864627
+  recorded commit `de7bc6b` on a dirty worktree and remain archived. SM80 /
+  A100 remains unmeasured. Optional public matrices were skipped because the
   Matrix Market files were missing.
 - Split racecheck results are recorded in the investigation report. The raw
   sanitizer logs remain on Clipper and are not committed here.

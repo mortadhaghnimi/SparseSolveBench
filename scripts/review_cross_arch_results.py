@@ -31,27 +31,41 @@ SCOPES = [
     "per_call_wall_median_ms",
     "oneshot_wall_median_ms",
 ]
-EXPECTED_JOBS = {
+GPU_SPECS = {
     "rtx8000": {
-        "job_id": "864625",
         "gpu_contains": "RTX 8000",
         "compute_capability": "7.5",
         "cuda_architectures": "75",
     },
     "h100": {
-        "job_id": "864626",
         "gpu_contains": "H100",
         "compute_capability": "9.0",
         "cuda_architectures": "90",
     },
     "v100s": {
-        "job_id": "864627",
         "gpu_contains": "V100S",
         "compute_capability": "7.0",
         "cuda_architectures": "70",
     },
 }
-EXPECTED_COMMIT = "de7bc6bc031fcb927174c31e6e4f60f4b5a0817c"
+CAMPAIGNS = {
+    "dirty": {
+        "commit": "de7bc6bc031fcb927174c31e6e4f60f4b5a0817c",
+        "worktree": "dirty",
+        "git_status": {"rtx8000": 6, "h100": 4, "v100s": 6},
+        "jobs": {"rtx8000": "864625", "h100": "864626", "v100s": "864627"},
+        "layout": "stamp_job",
+        "clean_source_revision_claimed": False,
+    },
+    "clean": {
+        "commit": "e2d99332b820333ff0d6cb177d65cd0c2eef1dd5",
+        "worktree": "clean",
+        "git_status": {"rtx8000": 0, "h100": 0, "v100s": 0},
+        "jobs": {"rtx8000": "864716", "h100": "864717", "v100s": "864718"},
+        "layout": "gpu_dir",
+        "clean_source_revision_claimed": True,
+    },
+}
 MEASURED_CASES = [
     "bcsstk14",
     "poisson256",
@@ -112,24 +126,50 @@ def summarize(values: list[float]) -> dict[str, float]:
     }
 
 
-def find_job_dirs(archive: Path) -> dict[str, Path]:
+def campaign_jobs(campaign: str) -> dict[str, dict]:
+    spec = CAMPAIGNS[campaign]
+    jobs = {}
+    for label, gpu in GPU_SPECS.items():
+        jobs[label] = {**gpu, "job_id": spec["jobs"][label]}
+    return jobs
+
+
+def find_job_dirs(archive: Path, campaign: str) -> dict[str, Path]:
     found = {}
-    for label, expected in EXPECTED_JOBS.items():
-        matches = sorted(archive.glob(f"**/cross_arch/{label}/*_{expected['job_id']}"))
+    expected_jobs = campaign_jobs(campaign)
+    layout = CAMPAIGNS[campaign]["layout"]
+    for label, expected in expected_jobs.items():
+        if layout == "stamp_job":
+            matches = sorted(archive.glob(f"**/{label}/*_{expected['job_id']}"))
+            matches = [path for path in matches if (path / "environment.txt").is_file()]
+        else:
+            matches = []
+            for candidate in [archive / label, *archive.glob(f"**/{label}")]:
+                env_path = candidate / "environment.txt"
+                if not env_path.is_file():
+                    continue
+                env = parse_environment(env_path)
+                if env.get("SLURM_JOB_ID") == expected["job_id"] and env.get("gpu_label") == label:
+                    matches.append(candidate)
+            matches = sorted(set(matches))
         if len(matches) != 1:
-            raise SystemExit(f"expected one directory for {label} job {expected['job_id']}, found {matches}")
+            raise SystemExit(
+                f"expected one directory for {campaign} {label} job {expected['job_id']}, found {matches}"
+            )
         found[label] = matches[0]
     return found
 
 
-def verify_archive(archive: Path) -> tuple[dict, list[dict]]:
-    job_dirs = find_job_dirs(archive)
+def verify_archive(archive: Path, campaign: str = "dirty") -> tuple[dict, list[dict]]:
+    spec = CAMPAIGNS[campaign]
+    expected_jobs = campaign_jobs(campaign)
+    job_dirs = find_job_dirs(archive, campaign)
     issues: list[str] = []
     records: list[dict] = []
     jobs = []
 
     for label, job_dir in job_dirs.items():
-        expected = EXPECTED_JOBS[label]
+        expected = expected_jobs[label]
         required = [
             "environment.txt",
             "run_manifest.json",
@@ -149,10 +189,17 @@ def verify_archive(archive: Path) -> tuple[dict, list[dict]]:
         git_status = env.get("git_status", "")
         porcelain_count = int(git_status) if git_status.isdigit() else None
 
-        if env.get("git_commit") != EXPECTED_COMMIT:
+        if env.get("git_commit") != spec["commit"]:
             issues.append(f"{label}: environment commit {env.get('git_commit')}")
-        if manifest.get("git_commit") != EXPECTED_COMMIT:
+        if manifest.get("git_commit") != spec["commit"]:
             issues.append(f"{label}: manifest commit {manifest.get('git_commit')}")
+        if env.get("SLURM_JOB_ID") != expected["job_id"]:
+            issues.append(f"{label}: environment job {env.get('SLURM_JOB_ID')}")
+        expected_status = spec["git_status"][label]
+        if porcelain_count != expected_status:
+            issues.append(f"{label}: git_status {git_status}, expected {expected_status}")
+        if manifest.get("git_worktree") != spec["worktree"]:
+            issues.append(f"{label}: manifest worktree {manifest.get('git_worktree')}")
         if "CPU tests: 141 checks, 0 failures" not in cpu_log:
             issues.append(f"{label}: CPU tests did not report 141/0")
         if "GPU tests: 198 checks, 0 failures" not in gpu_log:
@@ -187,8 +234,10 @@ def verify_archive(archive: Path) -> tuple[dict, list[dict]]:
             gpu_names.add(sidecar.get("gpu"))
             cpu_names.add(sidecar.get("cpu"))
             worktrees.add(sidecar.get("git_worktree"))
-            if sidecar.get("git_commit") != EXPECTED_COMMIT:
+            if sidecar.get("git_commit") != spec["commit"]:
                 issues.append(f"{sidecar_path}: commit mismatch")
+            if sidecar.get("git_worktree") != spec["worktree"]:
+                issues.append(f"{sidecar_path}: worktree {sidecar.get('git_worktree')}")
             if sidecar.get("warmup") != 10 or sidecar.get("repeats") != 50:
                 issues.append(f"{sidecar_path}: timing protocol mismatch")
             if sidecar.get("oneshot_warmup") != 1:
@@ -284,18 +333,29 @@ def verify_archive(archive: Path) -> tuple[dict, list[dict]]:
     if fingerprint_mismatches:
         issues.append(f"matrix fingerprints differ across jobs: {sorted(fingerprint_mismatches)}")
 
-    porcelain_listing_present = any(archive.rglob("*git_status*porcelain*")) or any(
-        path.name == "git_status.txt" for path in archive.rglob("*")
+    porcelain_listing_present = any(
+        "git_porcelain=" in path.read_text(encoding="utf-8", errors="replace")
+        for path in archive.rglob("environment.txt")
     )
-    report = {
-        "archive": str(archive),
-        "expected_commit": EXPECTED_COMMIT,
-        "clean_source_revision_claimed": False,
-        "git_status_meaning": (
+    if spec["clean_source_revision_claimed"]:
+        git_status_meaning = (
+            "scripts/slurm_cross_arch_spmv.sbatch records git_status as the line count of "
+            "`git status --porcelain`. These clean-source jobs recorded git_status=0 and "
+            "sidecar git_worktree=clean for commit "
+            f"{spec['commit']}."
+        )
+    else:
+        git_status_meaning = (
             "scripts/slurm_cross_arch_spmv.sbatch records git_status as the line count of "
             "`git status --porcelain`. A nonzero value means the worktree was not clean. "
             "The archive does not include the porcelain listing, so the dirty paths are unknown."
-        ),
+        )
+    report = {
+        "archive": str(archive),
+        "campaign": campaign,
+        "expected_commit": spec["commit"],
+        "clean_source_revision_claimed": spec["clean_source_revision_claimed"],
+        "git_status_meaning": git_status_meaning,
         "porcelain_listing_present": bool(porcelain_listing_present),
         "jobs": jobs,
         "issues": issues,
@@ -633,17 +693,90 @@ def headline_notes(tables: list[dict], regret: list[dict], comparisons: list[dic
     }
 
 
+def compare_campaigns(clean_tables: list[dict], dirty_tables: list[dict]) -> list[dict]:
+    dirty_index = {
+        (
+            row["gpu_label"],
+            row["suite_role"],
+            row["case_id"],
+            row["precision"],
+            row["implementation"],
+            row["timing_scope"],
+        ): row
+        for row in dirty_tables
+    }
+    rows = []
+    for clean in clean_tables:
+        key = (
+            clean["gpu_label"],
+            clean["suite_role"],
+            clean["case_id"],
+            clean["precision"],
+            clean["implementation"],
+            clean["timing_scope"],
+        )
+        dirty = dirty_index.get(key)
+        if dirty is None:
+            continue
+        clean_median = float(clean["median"])
+        dirty_median = float(dirty["median"])
+        delta = clean_median - dirty_median
+        rel = delta / dirty_median if dirty_median else math.nan
+        rows.append(
+            {
+                "gpu_label": clean["gpu_label"],
+                "suite_role": clean["suite_role"],
+                "case_id": clean["case_id"],
+                "precision": clean["precision"],
+                "implementation": clean["implementation"],
+                "timing_scope": clean["timing_scope"],
+                "clean_median_ms": clean_median,
+                "dirty_median_ms": dirty_median,
+                "clean_minus_dirty_ms": delta,
+                "relative_change": rel,
+                "clean_min_ms": clean["min"],
+                "clean_max_ms": clean["max"],
+                "dirty_min_ms": dirty["min"],
+                "dirty_max_ms": dirty["max"],
+                "clean_run_range_ms": float(clean["max"]) - float(clean["min"]),
+                "dirty_run_range_ms": float(dirty["max"]) - float(dirty["min"]),
+            }
+        )
+    return rows
+
+
+def comparison_notes(rows: list[dict]) -> dict:
+    heldout_fp64_kernel = [
+        row
+        for row in rows
+        if row["suite_role"] == "heldout"
+        and row["precision"] == "fp64"
+        and row["timing_scope"] == "kernel_event"
+    ]
+    abs_rel = [abs(float(row["relative_change"])) for row in heldout_fp64_kernel]
+    return {
+        "heldout_fp64_kernel_pairs": len(heldout_fp64_kernel),
+        "heldout_fp64_kernel_median_abs_relative_change": statistics.median(abs_rel) if abs_rel else None,
+        "heldout_fp64_kernel_max_abs_relative_change": max(abs_rel) if abs_rel else None,
+        "heldout_fp64_kernel_within_5_percent": sum(1 for value in abs_rel if value <= 0.05),
+        "heldout_fp64_kernel_within_10_percent": sum(1 for value in abs_rel if value <= 0.10),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True)
     parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--campaign", choices=sorted(CAMPAIGNS), default="dirty")
+    parser.add_argument("--compare-with", default="")
+    parser.add_argument("--compare-campaign", choices=sorted(CAMPAIGNS), default="dirty")
     args = parser.parse_args()
 
     archive = Path(args.archive)
     if not archive.is_dir():
         raise SystemExit(f"archive not found: {archive}")
 
-    report, records = verify_archive(archive)
+    report, records = verify_archive(archive, args.campaign)
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "verification.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
@@ -661,6 +794,21 @@ def main() -> int:
     notes = headline_notes(tables, regret, comparisons)
     notes["plots"] = plots
     notes["verification_ok"] = True
+    notes["campaign"] = args.campaign
+
+    if args.compare_with:
+        compare_archive = Path(args.compare_with)
+        compare_report, compare_records = verify_archive(compare_archive, args.compare_campaign)
+        if not compare_report["ok"]:
+            print(json.dumps(compare_report["issues"], indent=2))
+            raise SystemExit("comparison archive verification failed")
+        compare_tables = aggregate(compare_records)
+        clean_tables = tables if args.campaign == "clean" else compare_tables
+        dirty_tables = compare_tables if args.campaign == "clean" else tables
+        delta_rows = compare_campaigns(clean_tables, dirty_tables)
+        write_csv(output_dir / "clean_vs_dirty.csv", delta_rows)
+        notes["clean_vs_dirty"] = comparison_notes(delta_rows)
+
     (output_dir / "review_notes.json").write_text(json.dumps(notes, indent=2), encoding="utf-8")
     print(f"verified {report['record_count']} rows")
     print(f"wrote review artifacts under {output_dir}")

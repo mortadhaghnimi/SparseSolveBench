@@ -43,6 +43,10 @@ Testing/
 /results/spmv/cross_arch/dry_protocol/**
 !/results/spmv/cross_arch_review/
 !/results/spmv/cross_arch_review/**
+!/results/spmv/cross_arch_clean_e2d9933/
+!/results/spmv/cross_arch_clean_e2d9933/**
+!/results/spmv/cross_arch_clean_review/
+!/results/spmv/cross_arch_clean_review/**
 /data/matrices/*.gz
 /data/matrices/*.tar.gz
 /data/matrices/*.mtx

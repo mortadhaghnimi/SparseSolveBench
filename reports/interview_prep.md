@@ -11,10 +11,12 @@ SpMV: a high-precision CPU reference, compute-only serial and OpenMP CPU
 paths, custom CUDA kernels, generated lane-mapping variants, and a cuSPARSE
 reference. Correctness uses a row-magnitude tolerance. Benchmarks separate
 kernel time from host-visible latency. Historical RTX 8000 results from commit `207ca26` showed warp-per-row fastest
-on BCSSTK14 and thread-per-row fastest on Poisson n=256. Clipper jobs 864625,
-864626, and 864627 later measured the current kernels on V100S, RTX 8000, and
-H100 NVL from commit `de7bc6b` on a dirty worktree. Those held-out results are
-in [nvidia_internship_review.md](nvidia_internship_review.md).
+on BCSSTK14 and thread-per-row fastest on Poisson n=256. Clean-source Clipper
+jobs 864716, 864717, and 864718 measured the current kernels on V100S, RTX
+8000, and H100 NVL from commit `e2d9933`. Earlier jobs 864625, 864626, and
+864627 recorded commit `de7bc6b` on a dirty worktree and remain archived.
+Those held-out results are in
+[nvidia_internship_review.md](nvidia_internship_review.md).
 
 ## Questions
 
