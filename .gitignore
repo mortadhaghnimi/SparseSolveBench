@@ -42,3 +42,4 @@ Testing/
 /data/matrices/*.mtx
 !/data/matrices/bcsstk14.mtx
 /results/spmv/*.meta.json
+/slurm-*.out
