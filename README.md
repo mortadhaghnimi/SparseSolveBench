@@ -30,10 +30,14 @@ ctest --test-dir build --output-on-failure
 **With CUDA** (H100 shown; see [CUDA support](#cuda-support) for other GPUs)
 
 ```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=90
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSPARSE_ENABLE_CUDA=ON \
+  -DCMAKE_CUDA_ARCHITECTURES=90
 cmake --build build --parallel
 ./build/cpp/sparse_gpu_tests && ./build/cpp/sparse_spmm_gpu_tests
 ```
+
+If CMake finds no CUDA compiler, it builds the CPU library only. Check that the
+configure output includes `CUDA toolkit found`.
 
 **Run a benchmark.** `--impl all` runs the CPU backends and, when a CUDA device is
 available, the main CUDA kernels and cuSPARSE. Each result is checked against the CPU
@@ -182,7 +186,7 @@ support SpMM, operation fusion, IR optimization passes or MLIR.
 - **Timing scopes:** `kernel_event` (CUDA events), `resident_wall` (adds
   synchronization), `per_call_wall` (adds input and output copies) and `oneshot_wall`
   (adds allocation, upload and cuSPARSE setup) are reported separately.
-- **Provenance:** results record the source commit, worktree state, GPU, driver, and
+- **Provenance:** results record the source commit, worktree state, GPU, driver,
   matrix checksum and CSR fingerprint. Jobs 864625, 864626 and 864627 ran on a
   dirty worktree. They stay archived and must not be relabeled as clean-source measurements.
 
@@ -194,7 +198,7 @@ Download the matrices (SHA-256 verified) and run one SpMM comparison:
 
 ```bash
 python scripts/download_matrices.py --dest data/matrices \
-  --manifest data/matrices/suitesparse_manifest.json
+  --manifest data/matrices/suitesparse_manifest.json --archive-dir "$HOME/ssmc"
 
 ./build/cpp/spmm_benchmark --matrix data/matrices/cop20k_A.mtx \
   --width 8,32,128 --precision both \
@@ -202,8 +206,9 @@ python scripts/download_matrices.py --dest data/matrices \
   --csv results/spmm/cop20k_A.csv
 ```
 
-The full study is one Slurm job per GPU, submitted from a clean checkout. It runs the
-tests, sanitizers, SpMV and SpMM suites, `ptxas` and Nsight Compute:
+The full study is one Slurm job per GPU, submitted from a clean checkout. It reads the
+matrix archives saved by the download step and runs the tests, sanitizers, SpMV and
+SpMM suites, `ptxas` and Nsight Compute:
 
 ```bash
 sbatch --partition=short-gpu --gres=gpu:nvidia_h100_nvl:1 \
