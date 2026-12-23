@@ -75,13 +75,8 @@ SpmmGpuTiming time_cuda_spmm(bool use_cusparse, SpmmSchedule schedule,
       plan->multiply(d_b.get(), d_c.get(), nullptr);
       return;
     }
-    if (schedule == SpmmSchedule::ThreadPerRow) {
-      launch_spmm_thread_per_row(matrix.nrows(), width, width, width, d_rows.get(),
-                                 d_cols.get(), d_vals.get(), d_b.get(), d_c.get(), nullptr);
-    } else {
-      launch_spmm_warp_per_row(matrix.nrows(), width, width, width, d_rows.get(), d_cols.get(),
-                               d_vals.get(), d_b.get(), d_c.get(), nullptr);
-    }
+    launch_spmm(schedule, matrix.nrows(), width, width, width, d_rows.get(), d_cols.get(),
+                d_vals.get(), d_b.get(), d_c.get());
   };
 
   for (int i = 0; i < warmup; ++i) {

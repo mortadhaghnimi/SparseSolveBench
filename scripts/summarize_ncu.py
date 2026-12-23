@@ -5,7 +5,8 @@ Supported inputs:
 - default ncu --csv long format with Metric Name / Metric Value rows
 - ncu --csv --page raw wide format with a units row
 
-Missing metrics stay null. Preamble lines such as ==PROF== are ignored.
+Missing metrics stay null. Units are reported because the raw page scales values
+unless it was exported with --print-units base. Preamble lines such as ==PROF== are ignored.
 """
 
 from __future__ import annotations
@@ -16,16 +17,10 @@ import io
 import json
 from pathlib import Path
 
-WANTED = (
-    "dram__throughput.avg.pct_of_peak_sustained_elapsed",
-    "dram__bytes.sum",
-    "l1tex__t_sector_hit_rate.pct",
-    "sm__warps_active.avg.pct_of_peak_sustained_active",
-    "launch__registers_per_thread",
-    "smsp__warps_elapsed.avg",
-    "smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio",
-    "smsp__average_warps_issue_stalled_memory_dependency_per_issue_active.ratio",
-    "gpu__time_duration.sum",
+from ncu_metrics import CANDIDATES
+
+# Collected metric names, then the names used by the default details page.
+WANTED = CANDIDATES + (
     "Duration",
     "Memory Throughput",
     "Achieved Occupancy",
@@ -36,7 +31,7 @@ def clean_number(value: str | None) -> str | None:
     if value is None:
         return None
     text = value.strip()
-    return text if text else None
+    return None if text.lower() in {"", "n/a", "nan"} else text
 
 
 def strip_preamble(text: str) -> str:
@@ -51,29 +46,36 @@ def strip_preamble(text: str) -> str:
     return "\n".join(lines[start:]) + ("\n" if lines[start:] else "")
 
 
-def read_rows(path: Path) -> tuple[str, list[str], list[dict[str, str]]]:
+def read_rows(path: Path) -> tuple[str, list[str], list[dict[str, str]], dict[str, str]]:
     raw = path.read_text(encoding="utf-8-sig")
     body = strip_preamble(raw)
     reader = csv.reader(io.StringIO(body))
     records = [row for row in reader if any(cell.strip() for cell in row)]
     if not records:
-        return "empty", [], []
+        return "empty", [], [], {}
     header = [cell.strip() for cell in records[0]]
     data_records = records[1:]
+    units: dict[str, str] = {}
     # ncu --csv --page raw writes a units row after the header. Kernel Name is empty there.
     if data_records and "Kernel Name" in header and "Metric Name" not in header:
-        units = [cell.strip() for cell in data_records[0]]
+        cells = [cell.strip() for cell in data_records[0]]
         kernel_index = header.index("Kernel Name")
-        kernel_cell = units[kernel_index] if kernel_index < len(units) else ""
+        kernel_cell = cells[kernel_index] if kernel_index < len(cells) else ""
         if not kernel_cell:
+            units = {name: unit for name, unit in zip(header, cells) if unit}
             data_records = data_records[1:]
     rows = []
     for record in data_records:
         padded = record + [""] * (len(header) - len(record))
         rows.append({header[i]: padded[i] for i in range(len(header))})
     if "Metric Name" in header and "Metric Value" in header:
-        return "ncu_long", header, rows
-    return "ncu_raw_or_wide", header, rows
+        for row in rows:
+            name = row.get("Metric Name", "").strip()
+            unit = row.get("Metric Unit", "").strip()
+            if name and unit:
+                units[name] = unit
+        return "ncu_long", header, rows, units
+    return "ncu_raw_or_wide", header, rows, units
 
 
 def summarize_long(rows: list[dict[str, str]]) -> list[dict[str, str | None]]:
@@ -122,12 +124,13 @@ def main() -> int:
     parser.add_argument("--csv", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    fmt, header, rows = read_rows(args.csv)
+    fmt, header, rows, units = read_rows(args.csv)
     present = present_metrics(fmt, header, rows)
     summary = {
         "source": str(args.csv),
         "format": fmt,
         "columns_present": present,
+        "units": {name: units[name] for name in present if name in units},
         "columns_missing": [name for name in WANTED if name not in present],
         "rows": summarize_long(rows) if fmt == "ncu_long" else summarize_wide(header, rows),
         "note": "Missing metrics stay null. Occupancy is not treated as a performance proxy.",

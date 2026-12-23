@@ -90,6 +90,63 @@ __global__ void spmm_warp_per_row_kernel(Index nrows, Index width, Index ldb, In
   }
 }
 
+// One lane computes Tile consecutive output columns of one row. Lanes that share a
+// row are adjacent, so a warp reads contiguous stretches of B, and each lane loads
+// col_indices[k] and values[k] once for all of its Tile columns.
+template <int Tile, typename T>
+__global__ void spmm_tiled_columns_kernel(unsigned lanes, unsigned tiles_per_row, Index width,
+                                          Index ldb, Index ldc,
+                                          const Index* __restrict__ row_offsets,
+                                          const Index* __restrict__ col_indices,
+                                          const T* __restrict__ values,
+                                          const T* __restrict__ dense_b,
+                                          T* __restrict__ dense_c) {
+  // The launcher guarantees that lanes, rounded up to a full block, fits in 32 bits.
+  const unsigned lane = blockIdx.x * blockDim.x + threadIdx.x;
+  if (lane >= lanes) {
+    return;
+  }
+  const unsigned row = lane / tiles_per_row;
+  const Index first = static_cast<Index>(lane - row * tiles_per_row) * Tile;
+  const Index columns = width - first;
+  const Index start = row_offsets[row];
+  const Index end = row_offsets[row + 1];
+  T sum[Tile];
+  for (int t = 0; t < Tile; ++t) {
+    sum[t] = T(0);
+  }
+  if (columns >= Tile) {
+    for (Index k = start; k < end; ++k) {
+      const T value = values[k];
+      const T* b = dense_b + static_cast<std::size_t>(col_indices[k]) *
+                                 static_cast<std::size_t>(ldb) + first;
+#pragma unroll
+      for (int t = 0; t < Tile; ++t) {
+        sum[t] += value * b[t];
+      }
+    }
+  } else {
+    for (Index k = start; k < end; ++k) {
+      const T value = values[k];
+      const T* b = dense_b + static_cast<std::size_t>(col_indices[k]) *
+                                 static_cast<std::size_t>(ldb) + first;
+#pragma unroll
+      for (int t = 0; t < Tile; ++t) {
+        if (t < columns) {
+          sum[t] += value * b[t];
+        }
+      }
+    }
+  }
+  T* c = dense_c + static_cast<std::size_t>(row) * static_cast<std::size_t>(ldc) + first;
+#pragma unroll
+  for (int t = 0; t < Tile; ++t) {
+    if (t < columns) {
+      c[t] = sum[t];
+    }
+  }
+}
+
 }  // namespace
 
 template <typename T>
@@ -130,6 +187,71 @@ void launch_spmm_warp_per_row(Index nrows, Index width, Index ldb, Index ldc,
 }
 
 template <typename T>
+void launch_spmm_tiled_columns(Index nrows, Index width, Index ldb, Index ldc, Index tile,
+                               const Index* row_offsets, const Index* col_indices,
+                               const T* values, const T* dense_b, T* dense_c,
+                               cudaStream_t stream) {
+  validate_spmm_layout(0, nrows, width, ldb, ldc);
+  if (tile != 1 && tile != 4 && tile != 8) {
+    throw SparseError("launch_spmm_tiled_columns: tile must be 1, 4 or 8");
+  }
+  if (dense_b != nullptr && dense_c != nullptr && dense_b == dense_c) {
+    throw SparseError("launch_spmm_tiled_columns: aliased B and C buffers are unsupported");
+  }
+  if (nrows == 0) {
+    return;
+  }
+  const unsigned tiles_per_row =
+      (static_cast<unsigned>(width) + static_cast<unsigned>(tile) - 1u) /
+      static_cast<unsigned>(tile);
+  const unsigned long long lanes =
+      static_cast<unsigned long long>(nrows) * static_cast<unsigned long long>(tiles_per_row);
+  if (lanes > static_cast<unsigned long long>(std::numeric_limits<unsigned>::max()) -
+                  kThreadsPerBlock) {
+    throw SparseError("launch_spmm_tiled_columns: nrows * tiles exceeds the 32-bit lane range");
+  }
+  const int blocks = grid_size(static_cast<long long>(lanes), kThreadsPerBlock);
+  const unsigned lane_count = static_cast<unsigned>(lanes);
+  if (tile == 1) {
+    spmm_tiled_columns_kernel<1, T><<<blocks, kThreadsPerBlock, 0, stream>>>(
+        lane_count, tiles_per_row, width, ldb, ldc, row_offsets, col_indices, values, dense_b,
+        dense_c);
+  } else if (tile == 4) {
+    spmm_tiled_columns_kernel<4, T><<<blocks, kThreadsPerBlock, 0, stream>>>(
+        lane_count, tiles_per_row, width, ldb, ldc, row_offsets, col_indices, values, dense_b,
+        dense_c);
+  } else {
+    spmm_tiled_columns_kernel<8, T><<<blocks, kThreadsPerBlock, 0, stream>>>(
+        lane_count, tiles_per_row, width, ldb, ldc, row_offsets, col_indices, values, dense_b,
+        dense_c);
+  }
+  SPARSE_CUDA_CHECK(cudaGetLastError());
+}
+
+template <typename T>
+void launch_spmm(SpmmSchedule schedule, Index nrows, Index width, Index ldb, Index ldc,
+                 const Index* row_offsets, const Index* col_indices, const T* values,
+                 const T* dense_b, T* dense_c, cudaStream_t stream) {
+  switch (schedule) {
+    case SpmmSchedule::ThreadPerRow:
+      launch_spmm_thread_per_row(nrows, width, ldb, ldc, row_offsets, col_indices, values,
+                                 dense_b, dense_c, stream);
+      return;
+    case SpmmSchedule::WarpPerRow:
+      launch_spmm_warp_per_row(nrows, width, ldb, ldc, row_offsets, col_indices, values,
+                               dense_b, dense_c, stream);
+      return;
+    case SpmmSchedule::TiledColumns1:
+    case SpmmSchedule::TiledColumns4:
+    case SpmmSchedule::TiledColumns8:
+      launch_spmm_tiled_columns(nrows, width, ldb, ldc, spmm_tile_columns(schedule),
+                                row_offsets, col_indices, values, dense_b, dense_c, stream);
+      return;
+  }
+  throw SparseError("unsupported SpMM schedule");
+}
+
+template <typename T>
 void cuda_spmm_host(SpmmSchedule schedule, const CsrMatrix<T>& matrix,
                     const std::vector<T>& dense_b, Index width, std::vector<T>& dense_c,
                     cudaStream_t stream) {
@@ -162,15 +284,8 @@ void cuda_spmm_host(SpmmSchedule schedule, const CsrMatrix<T>& matrix,
     d_b.copy_from_host(dense_b.data(), dense_b.size());
   }
   SPARSE_CUDA_CHECK(cudaMemsetAsync(d_c.get(), 0, dense_c.size() * sizeof(T), stream));
-  if (schedule == SpmmSchedule::ThreadPerRow) {
-    launch_spmm_thread_per_row(matrix.nrows(), width, width, width, d_rows.get(),
-                               d_cols.get(), d_vals.get(), d_b.get(), d_c.get(), stream);
-  } else if (schedule == SpmmSchedule::WarpPerRow) {
-    launch_spmm_warp_per_row(matrix.nrows(), width, width, width, d_rows.get(), d_cols.get(),
-                             d_vals.get(), d_b.get(), d_c.get(), stream);
-  } else {
-    throw SparseError("unsupported SpMM schedule");
-  }
+  launch_spmm(schedule, matrix.nrows(), width, width, width, d_rows.get(), d_cols.get(),
+              d_vals.get(), d_b.get(), d_c.get(), stream);
   SPARSE_CUDA_CHECK(cudaStreamSynchronize(stream));
   d_c.copy_to_host(dense_c.data(), dense_c.size());
 }
@@ -187,6 +302,16 @@ template void launch_spmm_warp_per_row<float>(Index, Index, Index, Index, const 
 template void launch_spmm_warp_per_row<double>(Index, Index, Index, Index, const Index*,
                                                const Index*, const double*, const double*,
                                                double*, cudaStream_t);
+template void launch_spmm_tiled_columns<float>(Index, Index, Index, Index, Index, const Index*,
+                                               const Index*, const float*, const float*,
+                                               float*, cudaStream_t);
+template void launch_spmm<float>(SpmmSchedule, Index, Index, Index, Index, const Index*,
+                                 const Index*, const float*, const float*, float*, cudaStream_t);
+template void launch_spmm_tiled_columns<double>(Index, Index, Index, Index, Index, const Index*,
+                                               const Index*, const double*, const double*,
+                                               double*, cudaStream_t);
+template void launch_spmm<double>(SpmmSchedule, Index, Index, Index, Index, const Index*,
+                                 const Index*, const double*, const double*, double*, cudaStream_t);
 template void cuda_spmm_host<float>(SpmmSchedule, const CsrMatrix<float>&,
                                     const std::vector<float>&, Index, std::vector<float>&,
                                     cudaStream_t);

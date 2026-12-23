@@ -1,0 +1,12 @@
+Chip gh100
+--------------------------------------------------------------------------- --------------- --------------- --------------------------------------------------------------
+Metric Name                                                                 Metric Type     Metric Unit     Metric Description
+--------------------------------------------------------------------------- --------------- --------------- --------------------------------------------------------------
+launch__block_size                                                          Counter                         Maximum total number of threads per block for the kernel launc
+launch__grid_size                                                           Counter                         Maximum total number of blocks for the kernel launch.
+launch__kernel_name                                                         Counter                         Name of the kernel in the kernel launch.
+launch__occupancy_limit_registers                                           Counter         block           Occupancy limit due to register usage.
+launch__registers_per_thread                                                Ratio           register/thread Number of registers allocated per thread.
+launch__waves_per_multiprocessor                                            Counter                         Number of waves per SM. Partial waves can lead to tail effects
+                                                                                                            some SMs become idle while others still have pending work to
+                                                                                                            complete.

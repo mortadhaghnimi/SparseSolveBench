@@ -2,6 +2,7 @@
 #include "sparse/backend.hpp"
 #include "sparse/compare_spmm.hpp"
 #include "sparse/cpu_spmm.hpp"
+#include "sparse/cpu_spmm_compute.hpp"
 #include "sparse/csr_matrix.hpp"
 #include "sparse/exception.hpp"
 #include "sparse/generators.hpp"
@@ -14,10 +15,12 @@
 #include "spmm_gpu_benchmark.hpp"
 #endif
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -34,15 +37,40 @@ namespace {
 struct Options {
   std::string matrix = "poisson";
   int poisson_n = 32;
-  sparse::Index width = 32;
+  std::string matrix_path;
+  std::vector<sparse::Index> widths = {32};
   std::string precision = "fp64";
-  std::string impl = "cpu";
+  std::vector<std::string> impls = {"cpu"};
+  int threads = 0;
   int warmup = 3;
   int repeats = 10;
   unsigned seed = 20261221u;
   std::string run_id = "local";
   std::string csv = "results/spmm/spmm_benchmark.csv";
 };
+
+const std::vector<std::string>& known_impls() {
+  static const std::vector<std::string> names = {"cpu",         "cpu_openmp",  "cuda_thread",
+                                                 "cuda_warp",   "cuda_tiled1", "cuda_tiled4",
+                                                 "cuda_tiled8", "cusparse"};
+  return names;
+}
+
+std::vector<std::string> split_list(const std::string& text, const char* name) {
+  std::vector<std::string> items;
+  std::istringstream input(text);
+  std::string item;
+  while (std::getline(input, item, ',')) {
+    if (item.empty()) {
+      throw sparse::SparseError(std::string(name) + " has an empty list entry");
+    }
+    items.push_back(item);
+  }
+  if (items.empty()) {
+    throw sparse::SparseError(std::string(name) + " must not be empty");
+  }
+  return items;
+}
 
 Options parse(int argc, char** argv) {
   Options opt;
@@ -70,15 +98,25 @@ Options parse(int argc, char** argv) {
     };
     if (arg == "--poisson") {
       opt.matrix = "poisson";
+      opt.matrix_path.clear();
       opt.poisson_n = parse_int(need("--poisson"), "--poisson");
     } else if (arg == "--bcsstk14") {
       opt.matrix = "bcsstk14";
+      opt.matrix_path = "data/matrices/bcsstk14.mtx";
+    } else if (arg == "--matrix") {
+      opt.matrix_path = need("--matrix");
+      opt.matrix = std::filesystem::path(opt.matrix_path).stem().string();
     } else if (arg == "--width") {
-      opt.width = static_cast<sparse::Index>(parse_int(need("--width"), "--width"));
+      opt.widths.clear();
+      for (const std::string& item : split_list(need("--width"), "--width")) {
+        opt.widths.push_back(static_cast<sparse::Index>(parse_int(item, "--width")));
+      }
     } else if (arg == "--precision") {
       opt.precision = need("--precision");
     } else if (arg == "--impl") {
-      opt.impl = need("--impl");
+      opt.impls = split_list(need("--impl"), "--impl");
+    } else if (arg == "--threads") {
+      opt.threads = parse_int(need("--threads"), "--threads");
     } else if (arg == "--warmup") {
       opt.warmup = parse_int(need("--warmup"), "--warmup");
     } else if (arg == "--repeats") {
@@ -101,8 +139,14 @@ Options parse(int argc, char** argv) {
     } else if (arg == "--csv") {
       opt.csv = need("--csv");
     } else if (arg == "--help") {
-      std::cout << "spmm_benchmark --poisson N|--bcsstk14 --width W --precision fp32|fp64 "
-                   "--impl cpu|cuda_thread|cuda_warp|cusparse --seed S --run-id ID --csv PATH\n";
+      std::cout
+          << "spmm_benchmark --poisson N|--bcsstk14|--matrix PATH\n"
+             "  --width W[,W...] --precision fp32|fp64|both\n"
+             "  --impl NAME[,NAME...]  cpu|cpu_openmp|cuda_thread|cuda_warp|\n"
+             "                         cuda_tiled1|cuda_tiled4|cuda_tiled8|cusparse\n"
+             "  --threads N --warmup N --repeats N --seed S --run-id ID --csv PATH\n"
+             "cpu is the extended-precision reference. Use cpu_openmp for CPU timings.\n"
+             "cuda_tiledN computes N output columns per GPU thread.\n";
       std::exit(0);
     } else {
       throw sparse::SparseError("unknown argument: " + arg);
@@ -111,8 +155,22 @@ Options parse(int argc, char** argv) {
   if (opt.poisson_n < 1) {
     throw sparse::SparseError("--poisson must be >= 1");
   }
-  if (opt.width < 1) {
-    throw sparse::SparseError("--width must be >= 1");
+  for (const sparse::Index width : opt.widths) {
+    if (width < 1) {
+      throw sparse::SparseError("--width must be >= 1");
+    }
+  }
+  for (const std::string& impl : opt.impls) {
+    const auto& names = known_impls();
+    if (std::find(names.begin(), names.end(), impl) == names.end()) {
+      throw sparse::SparseError("unknown --impl: " + impl);
+    }
+  }
+  if (opt.precision != "fp32" && opt.precision != "fp64" && opt.precision != "both") {
+    throw sparse::SparseError("precision must be fp32, fp64 or both");
+  }
+  if (opt.threads < 0) {
+    throw sparse::SparseError("--threads must be >= 0");
   }
   if (opt.warmup < 0) {
     throw sparse::SparseError("--warmup must be >= 0");
@@ -139,58 +197,65 @@ double now_ms() {
   return std::chrono::duration<double, std::milli>(clock::now().time_since_epoch()).count();
 }
 
+#ifdef SPARSE_HAS_CUDA
+sparse::SpmmSchedule schedule_for(const std::string& impl) {
+  if (impl == "cuda_warp") {
+    return sparse::SpmmSchedule::WarpPerRow;
+  }
+  if (impl == "cuda_tiled1") {
+    return sparse::SpmmSchedule::TiledColumns1;
+  }
+  if (impl == "cuda_tiled4") {
+    return sparse::SpmmSchedule::TiledColumns4;
+  }
+  if (impl == "cuda_tiled8") {
+    return sparse::SpmmSchedule::TiledColumns8;
+  }
+  return sparse::SpmmSchedule::ThreadPerRow;
+}
+#endif
+
 template <typename T>
-void run_one(const Options& opt) {
-  sparse::CsrMatrix<T> matrix = opt.matrix == "bcsstk14"
-                                    ? sparse::load_matrix_market_as<T>("data/matrices/bcsstk14.mtx")
-                                    : sparse::poisson_2d<T>(opt.poisson_n);
-  const auto dense_b = features<T>(matrix.ncols(), opt.width, opt.seed);
-  const auto reference = sparse::cpu_spmm(matrix, dense_b, opt.width);
-  std::vector<T> candidate = reference;
+void run_one(const Options& opt, const std::string& impl, sparse::Index width,
+             const sparse::CsrMatrix<T>& matrix, const std::vector<T>& dense_b,
+             const std::vector<T>& reference, const std::string& fingerprint,
+             const std::string& matrix_file_sha256) {
+  std::vector<T> candidate;
   T atol = T(0);
   T rtol = T(0);
   sparse::default_spmv_tolerances(&atol, &rtol);
-
-  auto compute = [&](std::vector<T>& out) {
-    if (opt.impl == "cpu") {
-      out = sparse::cpu_spmm(matrix, dense_b, opt.width);
-      return;
+  sparse::TimingStats stats;
+  const bool is_cpu = impl == "cpu" || impl == "cpu_openmp";
+  if (is_cpu) {
+    auto compute = [&]() {
+      if (impl == "cpu") {
+        candidate = sparse::cpu_spmm(matrix, dense_b, width);
+      } else {
+        sparse::cpu_spmm_compute(matrix, dense_b, width, candidate);
+      }
+    };
+    for (int i = 0; i < opt.warmup; ++i) {
+      compute();
     }
-#ifdef SPARSE_HAS_CUDA
-    if (opt.impl == "cuda_thread") {
-      sparse::cuda_spmm_host(sparse::SpmmSchedule::ThreadPerRow, matrix, dense_b, opt.width, out);
-      return;
+    std::vector<double> samples;
+    samples.reserve(static_cast<std::size_t>(opt.repeats));
+    for (int i = 0; i < opt.repeats; ++i) {
+      const double t0 = now_ms();
+      compute();
+      samples.push_back(now_ms() - t0);
     }
-    if (opt.impl == "cuda_warp") {
-      sparse::cuda_spmm_host(sparse::SpmmSchedule::WarpPerRow, matrix, dense_b, opt.width, out);
-      return;
+    const auto report =
+        sparse::compare_spmm(matrix, dense_b, width, reference, candidate, atol, rtol);
+    if (!report.passed) {
+      throw sparse::SparseError("SpMM correctness failed: " + sparse::format_error_report(report));
     }
-    if (opt.impl == "cusparse") {
-      sparse::cusparse_spmm_host(matrix, dense_b, opt.width, out);
-      return;
-    }
+    stats = sparse::summarize_timings(samples);
+  }
+#ifndef SPARSE_HAS_CUDA
+  if (!is_cpu) {
+    throw sparse::SparseError("unsupported --impl for this build: " + impl);
+  }
 #endif
-    throw sparse::SparseError("unsupported --impl for this build: " + opt.impl);
-  };
-
-  compute(candidate);
-  const auto report =
-      sparse::compare_spmm(matrix, dense_b, opt.width, reference, candidate, atol, rtol);
-  if (!report.passed) {
-    throw sparse::SparseError("SpMM correctness failed: " + sparse::format_error_report(report));
-  }
-
-  for (int i = 0; i < opt.warmup; ++i) {
-    compute(candidate);
-  }
-  std::vector<double> samples;
-  samples.reserve(static_cast<std::size_t>(opt.repeats));
-  for (int i = 0; i < opt.repeats; ++i) {
-    const double t0 = now_ms();
-    compute(candidate);
-    samples.push_back(now_ms() - t0);
-  }
-  const auto stats = sparse::summarize_timings(samples);
 
   const std::filesystem::path csv_path(opt.csv);
   if (csv_path.has_parent_path()) {
@@ -218,24 +283,23 @@ void run_one(const Options& opt) {
   std::string oneshot_wall_action = "not_applicable";
 
   auto write_row = [&](const char* scope, const sparse::TimingStats& timing) {
-    out << opt.impl << ',' << sparse::precision_name<T>() << ',' << opt.matrix << ','
-        << matrix.nrows() << ',' << matrix.ncols() << ',' << matrix.nnz() << ',' << opt.width
+    out << impl << ',' << sparse::precision_name<T>() << ',' << opt.matrix << ','
+        << matrix.nrows() << ',' << matrix.ncols() << ',' << matrix.nnz() << ',' << width
         << ",row_major," << opt.seed << ',' << opt.warmup << ',' << opt.repeats << ',' << scope
         << ',' << timing.median_ms << ',' << timing.min_ms << ',' << timing.max_ms << ','
         << timing.stddev_ms << ",1," << SPARSE_GIT_COMMIT << ',' << SPARSE_GIT_DIRTY << ','
         << gpu << ',' << opt.run_id << '\n';
-    std::cout << opt.impl << ' ' << scope << " median_ms=" << timing.median_ms << '\n';
+    std::cout << impl << ' ' << scope << " median_ms=" << timing.median_ms << '\n';
   };
 
 #ifdef SPARSE_HAS_CUDA
-  if (opt.impl != "cpu") {
-    const bool use_cusparse = opt.impl == "cusparse";
-    sparse::SpmmSchedule schedule = opt.impl == "cuda_warp" ? sparse::SpmmSchedule::WarpPerRow
-                                                            : sparse::SpmmSchedule::ThreadPerRow;
+  if (!is_cpu) {
+    const bool use_cusparse = impl == "cusparse";
+    const sparse::SpmmSchedule schedule = schedule_for(impl);
     const auto gpu_timing = sparse::time_cuda_spmm(use_cusparse, schedule, matrix, dense_b,
-                                                   opt.width, opt.warmup, opt.repeats, candidate);
+                                                   width, opt.warmup, opt.repeats, candidate);
     const auto gpu_report =
-        sparse::compare_spmm(matrix, dense_b, opt.width, reference, candidate, atol, rtol);
+        sparse::compare_spmm(matrix, dense_b, width, reference, candidate, atol, rtol);
     if (!gpu_report.passed) {
       throw sparse::SparseError("timed SpMM correctness failed: " +
                                 sparse::format_error_report(gpu_report));
@@ -259,22 +323,22 @@ void run_one(const Options& opt) {
   }
 
   const auto stats_matrix = sparse::characterize_csr(matrix);
-  const std::string fingerprint = sparse::csr_fingerprint(matrix);
-  std::string matrix_file_sha256 = "synthetic";
-  if (opt.matrix == "bcsstk14") {
-    matrix_file_sha256 = sparse::sha256_file("data/matrices/bcsstk14.mtx");
-  }
   const bool gpu_present = sparse::cuda_device_available();
-  const std::string meta_path = opt.csv + "." + opt.run_id + ".meta.json";
-  std::ofstream meta(meta_path);
-  if (!meta) {
+  // One combination writes a .meta.json file. A list appends one JSON object per
+  // line to a .meta.jsonl file.
+  const bool single = opt.impls.size() == 1 && opt.widths.size() == 1 && opt.precision != "both";
+  const std::string meta_path =
+      opt.csv + "." + opt.run_id + (single ? ".meta.json" : ".meta.jsonl");
+  std::ofstream meta_file(meta_path, single ? std::ios::trunc : std::ios::app);
+  if (!meta_file) {
     throw sparse::SparseError("cannot write " + meta_path);
   }
+  std::ostringstream meta;
   meta << "{\n"
        << "  \"git_commit\": \"" << SPARSE_GIT_COMMIT << "\",\n"
        << "  \"git_worktree\": \"" << SPARSE_GIT_DIRTY << "\",\n"
        << "  \"run_id\": \"" << opt.run_id << "\",\n"
-       << "  \"implementation\": \"" << opt.impl << "\",\n"
+       << "  \"implementation\": \"" << impl << "\",\n"
        << "  \"precision\": \"" << sparse::precision_name<T>() << "\",\n"
        << "  \"matrix\": \"" << opt.matrix << "\",\n"
        << "  \"matrix_file_sha256\": \"" << matrix_file_sha256 << "\",\n"
@@ -282,7 +346,15 @@ void run_one(const Options& opt) {
        << "  \"nrows\": " << stats_matrix.nrows << ",\n"
        << "  \"ncols\": " << stats_matrix.ncols << ",\n"
        << "  \"nnz\": " << stats_matrix.nnz << ",\n"
-       << "  \"width\": " << opt.width << ",\n"
+       << "  \"mean_nnz_per_row\": " << stats_matrix.mean_nnz_per_row << ",\n"
+       << "  \"median_nnz_per_row\": " << stats_matrix.median_nnz_per_row << ",\n"
+       << "  \"min_nnz_per_row\": " << stats_matrix.min_nnz_per_row << ",\n"
+       << "  \"max_nnz_per_row\": " << stats_matrix.max_nnz_per_row << ",\n"
+       << "  \"stddev_nnz_per_row\": " << stats_matrix.stddev_nnz_per_row << ",\n"
+       << "  \"cpu\": \"" << sparse::host_cpu_name() << "\",\n"
+       << "  \"cpu_threads\": "
+       << (impl == "cpu_openmp" ? sparse::openmp_max_threads() : 1) << ",\n"
+       << "  \"width\": " << width << ",\n"
        << "  \"layout\": \"row_major\",\n"
        << "  \"seed\": " << opt.seed << ",\n"
        << "  \"warmup\": " << opt.warmup << ",\n"
@@ -302,7 +374,28 @@ void run_one(const Options& opt) {
                        : "none")
        << "\"\n"
        << "}\n";
+  std::string meta_text = meta.str();
+  if (!single) {
+    std::replace(meta_text.begin(), meta_text.end() - 1, '\n', ' ');
+  }
+  meta_file << meta_text;
   std::cout << "Wrote " << opt.csv << " and " << meta_path << '\n';
+}
+
+// B, the reference result and the fingerprint are shared by every implementation.
+template <typename T>
+void run_precision(const Options& opt, const sparse::CsrMatrix<double>& source,
+                   const std::string& matrix_file_sha256) {
+  const sparse::CsrMatrix<T> matrix = source.cast<T>();
+  matrix.validate();
+  const std::string fingerprint = sparse::csr_fingerprint(matrix);
+  for (const sparse::Index width : opt.widths) {
+    const auto dense_b = features<T>(matrix.ncols(), width, opt.seed);
+    const auto reference = sparse::cpu_spmm(matrix, dense_b, width);
+    for (const std::string& impl : opt.impls) {
+      run_one<T>(opt, impl, width, matrix, dense_b, reference, fingerprint, matrix_file_sha256);
+    }
+  }
 }
 
 }  // namespace
@@ -310,12 +403,18 @@ void run_one(const Options& opt) {
 int main(int argc, char** argv) {
   try {
     const Options opt = parse(argc, argv);
-    if (opt.precision == "fp32") {
-      run_one<float>(opt);
-    } else if (opt.precision == "fp64") {
-      run_one<double>(opt);
-    } else {
-      throw sparse::SparseError("precision must be fp32 or fp64");
+    if (opt.threads > 0) {
+      sparse::set_cpu_thread_count(opt.threads);
+    }
+    const auto source = opt.matrix_path.empty() ? sparse::poisson_2d<double>(opt.poisson_n)
+                                                : sparse::load_matrix_market(opt.matrix_path);
+    const std::string file_sha256 =
+        opt.matrix_path.empty() ? "synthetic" : sparse::sha256_file(opt.matrix_path);
+    if (opt.precision != "fp64") {
+      run_precision<float>(opt, source, file_sha256);
+    }
+    if (opt.precision != "fp32") {
+      run_precision<double>(opt, source, file_sha256);
     }
     return 0;
   } catch (const std::exception& ex) {

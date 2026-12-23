@@ -2,6 +2,7 @@
 #include "sparse/compare.hpp"
 #include "sparse/compare_spmm.hpp"
 #include "sparse/cpu_spmm.hpp"
+#include "sparse/cpu_spmm_compute.hpp"
 #include "sparse/cpu_spmv.hpp"
 #include "sparse/csr_matrix.hpp"
 #include "sparse/generators.hpp"
@@ -51,6 +52,32 @@ void check_cpu_spmm_matches_repeated_spmv() {
                                       std::is_same_v<T, float> ? T(1e-5) : T(1e-12)));
     }
   }
+  sparse_test::pass();
+}
+
+template <typename T>
+void check_cpu_spmm_compute_matches_reference() {
+  sparse_test::begin(std::string("cpu_spmm_compute_") + sparse::precision_name<T>());
+  T atol = T(0);
+  T rtol = T(0);
+  sparse::default_spmv_tolerances(&atol, &rtol);
+  const auto random = sparse::random_csr<T>(40, 28, 0, 9, 77u);
+  const auto skewed = sparse::skewed_csr<T>(200, 180, 1, 160, 2, 5u);
+  const sparse::CsrMatrix<T> zero_rows(0, 3, {0}, {}, {});
+  const sparse::CsrMatrix<T> zero_nnz(2, 2, {0, 0, 0}, {}, {});
+  for (const auto* matrix : {&random, &skewed, &zero_rows, &zero_nnz}) {
+    for (Index width : {1, 7, 32}) {
+      const auto b = dense_features<T>(matrix->ncols(), width, 19u);
+      const auto ref = sparse::cpu_spmm(*matrix, b, width);
+      std::vector<T> c(3, T(99));  // stale contents and the wrong size
+      sparse::cpu_spmm_compute(*matrix, b, width, c);
+      CHECK(sparse::compare_spmm(*matrix, b, width, ref, c, atol, rtol).passed);
+    }
+  }
+  auto aliased = dense_features<T>(random.ncols(), 2, 3u);
+  EXPECT_THROW(sparse::cpu_spmm_compute(random, aliased, 2, aliased));
+  std::vector<T> out;
+  EXPECT_THROW(sparse::cpu_spmm_compute(random, aliased, 3, out));
   sparse_test::pass();
 }
 
@@ -157,7 +184,9 @@ int main() {
     check_cpu_spmm_matches_repeated_spmv<float>();
     check_cpu_spmm_matches_repeated_spmv<double>();
     check_cpu_spmm_edges<float>();
+    check_cpu_spmm_compute_matches_reference<float>();
     check_cpu_spmm_edges<double>();
+    check_cpu_spmm_compute_matches_reference<double>();
   } catch (const std::exception& ex) {
     sparse_test::fail(std::string("unhandled exception: ") + ex.what());
   }

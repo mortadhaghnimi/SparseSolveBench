@@ -9,6 +9,7 @@
 #include "sparse/generators.hpp"
 
 #ifdef SPARSE_HAS_CUDA
+#include "sparse/cuda_check.hpp"
 #include "sparse/cuda_dsl_spmv.hpp"
 #include "sparse/cuda_spmm.hpp"
 #include "sparse/cuda_spmv.hpp"
@@ -134,6 +135,59 @@ void check_spmv_case(const sparse::CsrMatrix<T>& matrix, const std::vector<T>& x
   }
 }
 
+constexpr sparse::SpmmSchedule kTiledSchedules[] = {sparse::SpmmSchedule::TiledColumns1,
+                                                    sparse::SpmmSchedule::TiledColumns4,
+                                                    sparse::SpmmSchedule::TiledColumns8};
+
+// ldb and ldc larger than width: results must match and the padding must stay untouched.
+template <typename T>
+void check_tiled_padded_layout(const sparse::CsrMatrix<T>& matrix, T atol, T rtol) {
+  const Index width = 11;
+  const Index ldb = 14;
+  const Index ldc = 17;
+  const T sentinel = T(-77);
+  const auto packed_b = dense_features<T>(matrix.ncols(), width, 31u);
+  const auto ref = sparse::cpu_spmm(matrix, packed_b, width);
+  std::vector<T> padded_b(static_cast<std::size_t>(matrix.ncols() * ldb), T(1e6));
+  for (Index i = 0; i < matrix.ncols(); ++i) {
+    for (Index f = 0; f < width; ++f) {
+      padded_b[static_cast<std::size_t>(i * ldb + f)] =
+          packed_b[static_cast<std::size_t>(i * width + f)];
+    }
+  }
+  sparse::DeviceBuffer<Index> d_rows(matrix.row_offsets().size());
+  sparse::DeviceBuffer<Index> d_cols(matrix.col_indices().size());
+  sparse::DeviceBuffer<T> d_vals(matrix.values().size());
+  sparse::DeviceBuffer<T> d_b(padded_b.size());
+  d_rows.copy_from_host(matrix.row_offsets().data(), matrix.row_offsets().size());
+  d_cols.copy_from_host(matrix.col_indices().data(), matrix.col_indices().size());
+  d_vals.copy_from_host(matrix.values().data(), matrix.values().size());
+  d_b.copy_from_host(padded_b.data(), padded_b.size());
+  for (sparse::SpmmSchedule schedule : kTiledSchedules) {
+    std::vector<T> padded_c(static_cast<std::size_t>(matrix.nrows() * ldc), sentinel);
+    sparse::DeviceBuffer<T> d_c(padded_c.size());
+    d_c.copy_from_host(padded_c.data(), padded_c.size());
+    sparse::launch_spmm(schedule, matrix.nrows(), width, ldb, ldc, d_rows.get(), d_cols.get(),
+                        d_vals.get(), d_b.get(), d_c.get());
+    CHECK(cudaDeviceSynchronize() == cudaSuccess);
+    d_c.copy_to_host(padded_c.data(), padded_c.size());
+    std::vector<T> packed_c(ref.size());
+    bool padding_untouched = true;
+    for (Index i = 0; i < matrix.nrows(); ++i) {
+      for (Index f = 0; f < ldc; ++f) {
+        const T value = padded_c[static_cast<std::size_t>(i * ldc + f)];
+        if (f < width) {
+          packed_c[static_cast<std::size_t>(i * width + f)] = value;
+        } else {
+          padding_untouched = padding_untouched && value == sentinel;
+        }
+      }
+    }
+    CHECK(sparse::compare_spmm(matrix, packed_b, width, ref, packed_c, atol, rtol).passed);
+    CHECK(padding_untouched);
+  }
+}
+
 template <typename T>
 void check_gpu_spmm_and_dsl() {
   sparse_test::begin(std::string("gpu_spmm_and_dsl_") + sparse::precision_name<T>() + "_" +
@@ -178,7 +232,7 @@ void check_gpu_spmm_and_dsl() {
                   atol, rtol);
 
   for (const auto* candidate : {&rect, &zero, &zero_rows, &empty_rows, &dup}) {
-    for (sparse::Index width : {1, 8, 32, 128}) {
+    for (sparse::Index width : {1, 3, 8, 13, 32, 128}) {
       const auto b = dense_features<T>(candidate->ncols(), width, 42u);
       const auto ref = sparse::cpu_spmm(*candidate, b, width);
       if (include_custom_backends()) {
@@ -189,6 +243,14 @@ void check_gpu_spmm_and_dsl() {
         sparse::cuda_spmm_host(sparse::SpmmSchedule::WarpPerRow, *candidate, b, width, warp_c);
         CHECK(sparse::compare_spmm(*candidate, b, width, ref, thread_c, atol, rtol).passed);
         CHECK(sparse::compare_spmm(*candidate, b, width, ref, warp_c, atol, rtol).passed);
+        for (sparse::SpmmSchedule schedule : kTiledSchedules) {
+          std::vector<T> tiled_c;
+          sparse::cuda_spmm_host(schedule, *candidate, b, width, tiled_c);
+          CHECK_MSG(
+              sparse::compare_spmm(*candidate, b, width, ref, tiled_c, atol, rtol).passed,
+              std::string(sparse::spmm_schedule_name(schedule)) + " width " +
+                  std::to_string(width));
+        }
       }
       if (include_cusparse_backend()) {
         std::vector<T> cusparse_c;
@@ -201,6 +263,26 @@ void check_gpu_spmm_and_dsl() {
         }
       }
     }
+  }
+
+  if (include_custom_backends()) {
+    check_tiled_padded_layout(skewed, atol, rtol);
+    check_tiled_padded_layout(empty_rows, atol, rtol);
+    for (sparse::Index width : {7, 16, 64}) {
+      for (const auto* candidate : {&long_rows, &skewed, &matrix}) {
+        const auto b = dense_features<T>(candidate->ncols(), width, 21u);
+        const auto ref = sparse::cpu_spmm(*candidate, b, width);
+        for (sparse::SpmmSchedule schedule : kTiledSchedules) {
+          std::vector<T> tiled_c;
+          sparse::cuda_spmm_host(schedule, *candidate, b, width, tiled_c);
+          CHECK(sparse::compare_spmm(*candidate, b, width, ref, tiled_c, atol, rtol).passed);
+        }
+      }
+    }
+    EXPECT_THROW(sparse::launch_spmm_tiled_columns<T>(1, 4, 4, 4, 2, nullptr, nullptr, nullptr,
+                                                      nullptr, nullptr));
+    EXPECT_THROW(sparse::launch_spmm_tiled_columns<T>(2147483647, 128, 128, 128, 1, nullptr,
+                                                      nullptr, nullptr, nullptr, nullptr));
   }
 
   for (sparse::Index width : {1, 16, 64}) {
@@ -235,6 +317,8 @@ void check_gpu_spmm_and_dsl() {
         sparse::cuda_spmm_host(sparse::SpmmSchedule::ThreadPerRow, rect, aliased, 4, aliased));
     EXPECT_THROW(
         sparse::cuda_spmm_host(sparse::SpmmSchedule::WarpPerRow, rect, aliased, 4, aliased));
+    EXPECT_THROW(
+        sparse::cuda_spmm_host(sparse::SpmmSchedule::TiledColumns8, rect, aliased, 4, aliased));
     EXPECT_THROW(sparse::cuda_spmm_host(sparse::SpmmSchedule::ThreadPerRow, rect, invalid_b, 0,
                                         invalid_out));
   }

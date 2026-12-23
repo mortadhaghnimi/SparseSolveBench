@@ -34,7 +34,7 @@ Usage: bash scripts/profile_nsight.sh [options]
   --build-dir DIR
   --output-dir DIR
   --benchmark spmv|spmm
-  --matrix PATH          SpMV Matrix Market path
+  --matrix PATH          Matrix Market path
   --bcsstk14             SpMM BCSSTK14 matrix
   --poisson N
   --width W              SpMM dense width, default 32
@@ -45,8 +45,10 @@ Usage: bash scripts/profile_nsight.sh [options]
 Outputs written under --output-dir:
   environment.txt
   ncu_query_metrics.txt          (--mode metrics)
+  ncu_metrics.json               (--mode metrics, availability of each metric)
   profile_smoke.csv              (--mode ncu or --mode nsys)
   ncu_<impl>.ncu-rep             (--mode ncu)
+  ncu_<impl>.csv                 (--mode ncu, raw page in base units)
   nsys_<impl>.nsys-rep           (--mode nsys)
 EOF
 }
@@ -114,7 +116,8 @@ if [[ "${MODE}" == "metrics" ]]; then
   fi
   "${NCU_BIN}" --query-metrics > "${OUTPUT_DIR}/ncu_query_metrics.txt"
   echo "Wrote ${OUTPUT_DIR}/ncu_query_metrics.txt"
-  echo "Inspect that file before selecting metric names for this GPU and Nsight version."
+  python3 "${ROOT_DIR}/scripts/query_ncu_metrics.py" --output "${OUTPUT_DIR}/ncu_metrics.json"
+  echo "Set NCU_METRICS to ncu_metrics_argument from ${OUTPUT_DIR}/ncu_metrics.json to collect only available metrics."
   exit 0
 fi
 
@@ -135,12 +138,14 @@ if [[ "${BENCHMARK}" == "spmv" ]]; then
   fi
 else
   BENCH_ARGS=(--precision "${PRECISION}" --impl "${IMPL}" --width "${WIDTH}" --warmup 2 --repeats 5 --csv "${OUTPUT_DIR}/profile_smoke.csv")
-  if [[ "${BCSSTK14}" -eq 1 ]]; then
+  if [[ -n "${MATRIX_PATH}" ]]; then
+    BENCH_ARGS+=(--matrix "${MATRIX_PATH}")
+  elif [[ "${BCSSTK14}" -eq 1 ]]; then
     BENCH_ARGS+=(--bcsstk14)
   elif [[ -n "${POISSON_N}" ]]; then
     BENCH_ARGS+=(--poisson "${POISSON_N}")
   else
-    echo "provide --poisson N or --bcsstk14 for SpMM profiling" >&2
+    echo "provide --matrix PATH, --poisson N or --bcsstk14 for SpMM profiling" >&2
     exit 1
   fi
 fi
@@ -152,11 +157,13 @@ if [[ "${MODE}" == "ncu" ]]; then
   fi
   # Metric names vary by GPU and Nsight version. These are requested names, not
   # claims that every name exists. If ncu rejects a metric, rerun --mode metrics.
-  METRICS="${NCU_METRICS:-gpu__time_duration.sum,dram__bytes.sum,dram__throughput.avg.pct_of_peak_sustained_elapsed,sm__warps_active.avg.pct_of_peak_sustained_active,sm__throughput.avg.pct_of_peak_sustained_elapsed,launch__occupancy_limit_registers,launch__occupancy_limit_shared_mem}"
+  METRICS="${NCU_METRICS:-$(cd "${ROOT_DIR}/scripts" && python3 -c 'import ncu_metrics; print(",".join(ncu_metrics.CANDIDATES))')}"
   "${NCU_BIN}" --metrics "${METRICS}" --target-processes all \
     --export "${OUTPUT_DIR}/ncu_${IMPL}" \
     "${BENCH}" "${BENCH_ARGS[@]}"
-  echo "Wrote ${OUTPUT_DIR}/ncu_${IMPL}.ncu-rep"
+  "${NCU_BIN}" --import "${OUTPUT_DIR}/ncu_${IMPL}.ncu-rep" --csv --page raw --print-units base \
+    > "${OUTPUT_DIR}/ncu_${IMPL}.csv"
+  echo "Wrote ${OUTPUT_DIR}/ncu_${IMPL}.ncu-rep and ${OUTPUT_DIR}/ncu_${IMPL}.csv"
   echo "Wrote ${OUTPUT_DIR}/profile_smoke.csv"
   exit 0
 fi
