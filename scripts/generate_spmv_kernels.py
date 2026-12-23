@@ -108,8 +108,9 @@ def main() -> int:
     if args.check:
         if not path.is_file():
             raise SystemExit(f"generated file is missing: {path}")
-        existing = path.read_text(encoding="utf-8")
-        if existing != text:
+        existing = path.read_bytes()
+        expected = text.encode("utf-8")
+        if existing != expected:
             raise SystemExit(f"generated file is stale: {path}")
         print(f"generated file matches generator {GENERATOR_VERSION} sha256={digest}")
         return 0

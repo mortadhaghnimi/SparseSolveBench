@@ -1,0 +1,9 @@
+# Keep scripts and generated sources on LF across platforms.
+* text=auto
+*.sh text eol=lf
+*.sbatch text eol=lf
+*.cuh text eol=lf
+*.cu text eol=lf
+*.py text eol=lf
+cpp/cuda/src/generated_spmv.cuh text eol=lf
+cpp/cuda/src/dsl_generated_spmv.cuh text eol=lf

@@ -1,0 +1,7 @@
+# Optional. Do not install into the default test environment.
+# Isolated environment:
+#   python -m venv .venv-cutile
+#   .venv-cutile\Scripts\python.exe -m pip install -r requirements-cutile.txt
+cuda-tile[tileiras]
+numpy>=1.26
+cupy-cuda13x

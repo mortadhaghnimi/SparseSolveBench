@@ -3,9 +3,11 @@
 [![Numerical Tests](https://github.com/mortadhaghnimi/SparseSolveBench/actions/workflows/tests.yml/badge.svg)](https://github.com/mortadhaghnimi/SparseSolveBench/actions/workflows/tests.yml)
 
 SparseSolveBench implements and measures compressed sparse row (CSR) sparse
-matrix-vector multiplication. It also contains a Python study of CG and GMRES
-on manufactured two-dimensional PDE systems. The compiled SpMV code is not a
-complete GPU solver.
+matrix-vector multiplication and CSR-times-dense SpMM. A small compiler
+lowers a typed SpMV DSL to CUDA. Optional TACO and cuTile experiments sit
+beside the C++/CUDA library. The repository also contains a Python study of
+CG and GMRES on manufactured two-dimensional PDE systems. The compiled
+kernels are not a complete GPU solver.
 
 ## CSR SpMV
 
@@ -185,6 +187,12 @@ cases remain in every group. A zero-nnz cuSPARSE product is defined as a zero fi
 this project does not construct a cuSPARSE SpMV plan for a structurally empty
 matrix. Skipped GPU tests return code 77. CTest treats that skip as a
 non-failure. The Slurm job treats the same skip as a failure.
+
+CPU SpMM tests live in `sparse_spmm_tests`. GPU SpMM and DSL tests live in
+`sparse_spmm_gpu_tests` and also skip with code 77 when CUDA or a device is
+unavailable. `--backends custom` and `--backends cusparse` restrict that
+suite to one backend group. A CUDA Slurm job must execute those GPU tests on
+a real device.
 
 Comparisons use
 
@@ -407,9 +415,16 @@ The historical `207ca26` tables above are unchanged.
 ## Profiling workflow
 
 ```bash
-bash scripts/profile_nsight.sh --mode check --build-dir build --poisson 32 --impl cuda_thread_per_row --output-dir results/spmv/nsight_check
-bash scripts/profile_nsight.sh --mode metrics --build-dir build --poisson 32 --impl cuda_thread_per_row --output-dir results/spmv/nsight_metrics
+bash scripts/profile_nsight.sh --mode check --output-dir results/spmv/nsight_check
+bash scripts/profile_nsight.sh --mode metrics --output-dir results/spmv/nsight_metrics
 ```
+
+`scripts/profile_nsight.sh` profiles the SpMV benchmark by default and can
+profile SpMM with `--benchmark spmm`. `--mode metrics` writes
+`ncu_query_metrics.txt` and does not launch a kernel. `--mode ncu` writes
+`ncu_<impl>.ncu-rep`. NVIDIA documents `nvcc -O` as host-code optimization;
+device optimization uses `-Xptxas`. See
+[reports/compiler_optimization.md](reports/compiler_optimization.md).
 
 Nsight metric names depend on the installed tool and GPU. Query them before
 collecting a report. Profiling conclusions are pending until a real report is
@@ -418,8 +433,9 @@ collected. See [reports/performance_analysis.md](reports/performance_analysis.md
 ## Limitations
 
 - Historical GPU results cover two matrices, one serial CPU reference, and one GPU.
-- CUDA compilation and GPU execution were not performed on the documentation
-  workstation. Cluster results are the archived Clipper jobs.
+- C++ CUDA compilation and GPU kernel execution were not performed on the
+  documentation workstation. The optional cuTile experiment did run on the
+  local RTX 3050 Ti. Cluster SpMV results are the archived Clipper jobs.
 - Clean-source Clipper jobs 864716, 864717, and 864718 measured SM70, SM75,
   and SM90 from commit `e2d9933`. Earlier jobs 864625, 864626, and 864627
   recorded commit `de7bc6b` on a dirty worktree and remain archived. SM80 /
@@ -455,6 +471,12 @@ statistics are in
 | [reports/technical_report.md](reports/technical_report.md) | Python CG/GMRES solver study |
 | [reports/variable_diffusion.md](reports/variable_diffusion.md) | Variable-coefficient diffusion experiment |
 | [reports/python_benchmark_audit.md](reports/python_benchmark_audit.md) | Python benchmark verification notes |
+| [reports/dsl_compiler.md](reports/dsl_compiler.md) | Sparse DSL, IR, and CUDA lowering |
+| [reports/spmm.md](reports/spmm.md) | CSR SpMM APIs, schedules, and timing scopes |
+| [reports/compiler_optimization.md](reports/compiler_optimization.md) | Compiler-flag and Nsight methodology |
+| [reports/external_compiler.md](reports/external_compiler.md) | Optional TACO integration |
+| [reports/cutile_experiment.md](reports/cutile_experiment.md) | Optional cuTile CSR SpMV experiment |
+| [reports/compiler_extensions_clipper.md](reports/compiler_extensions_clipper.md) | Clipper commands for the new GPU paths |
 
 ## Python PDE experiments
 
@@ -507,7 +529,11 @@ tests/                  Numerical and regression tests
 results/                CSV and JSON outputs
 figures/                Generated plots
 reports/                Mathematical, SpMV, and validation notes
-cpp/                    C++/CUDA CSR library, tests and SpMV benchmark
+cpp/                    C++/CUDA CSR library, tests, SpMV and SpMM benchmarks
+compiler/               Sparse DSL, IR, validation, and CUDA lowering
+examples/dsl/           Textual SpMV DSL examples
+integrations/taco/      Optional TACO SpMV runner
+experiments/cutile/     Optional cuTile CSR SpMV experiment
 data/matrices/          Matrix manifest, characterization, and BCSSTK14
 scripts/                Download, generation, profiling, Slurm, sanitizer, suite
 data/experiments/       Cross-architecture suite manifest
@@ -520,6 +546,9 @@ data/experiments/       Cross-architecture suite manifest
 - NVIDIA cuSPARSE documentation: https://docs.nvidia.com/cuda/cusparse/
 - NVIDIA CUDA Runtime API: https://docs.nvidia.com/cuda/cuda-runtime-api/
 - NVIDIA Nsight Compute CLI: https://docs.nvidia.com/nsight-compute/NsightComputeCli/
+- NVIDIA cuSPARSE SpMM: https://docs.nvidia.com/cuda/cusparse/#cusparsespmm
+- NVIDIA cuTile Python: https://docs.nvidia.com/cuda/cutile-python/
+- TACO: http://tensor-compiler.org/
 - R. F. Boisvert, R. Pozo, K. Remington, R. Barrett, and J. J. Dongarra, "Matrix Market: A Web Resource for Test Matrix Collections," 1997.
 - T. A. Davis and Y. Hu, "The University of Florida Sparse Matrix Collection," ACM TOMS 38(1), 2011.
 - Matrix sources: [data/matrices/README.md](data/matrices/README.md)

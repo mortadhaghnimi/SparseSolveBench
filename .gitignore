@@ -1,5 +1,7 @@
 # Virtual environments
 .venv/
+.venv-cutile/
+.venv-taco/
 venv/
 env/
 
@@ -51,6 +53,11 @@ Testing/
 /data/matrices/*.tar.gz
 /data/matrices/*.mtx
 !/data/matrices/bcsstk14.mtx
+/results/spmm/
+/results/compiler_opt/
+/results/compiler_ext/
+/results/cutile/
+/results/taco/
 /results/spmv/*.meta.json
 /slurm-*.out
 /slurm-*.err

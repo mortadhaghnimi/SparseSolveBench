@@ -142,6 +142,9 @@ if(SPARSE_HAS_CUDA)
     cuda/src/cuda_spmv.cu
     cuda/src/cusparse_spmv.cu
     cuda/src/cuda_runtime_info.cu
+    cuda/src/cuda_dsl_spmv.cu
+    cuda/src/cuda_spmm.cu
+    cuda/src/cusparse_spmm.cu
   )
   target_include_directories(sparse_cuda
     PUBLIC
@@ -199,7 +202,42 @@ if(SPARSE_BUILD_TESTS)
       COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/generate_spmv_kernels.py
               --output ${CMAKE_CURRENT_SOURCE_DIR}/cuda/src/generated_spmv.cuh --check
     )
+    add_test(
+      NAME generate_dsl_kernels_check
+      COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/generate_dsl_kernels.py
+              --output ${CMAKE_CURRENT_SOURCE_DIR}/cuda/src/dsl_generated_spmv.cuh --check
+    )
   endif()
+
+  add_executable(sparse_spmm_tests tests/test_spmm.cpp bench/cpu_benchmark.cpp)
+  target_link_libraries(sparse_spmm_tests PRIVATE sparse_spmv)
+  target_include_directories(sparse_spmm_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests
+    ${CMAKE_CURRENT_SOURCE_DIR}/bench)
+  add_test(NAME sparse_spmm_tests COMMAND sparse_spmm_tests)
+
+  add_executable(sparse_spmm_gpu_tests tests/test_spmm_gpu.cpp)
+  target_link_libraries(sparse_spmm_gpu_tests PRIVATE sparse_spmv)
+  target_include_directories(sparse_spmm_gpu_tests PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/tests)
+  if(SPARSE_HAS_CUDA)
+    target_compile_definitions(sparse_spmm_gpu_tests PRIVATE SPARSE_HAS_CUDA=1)
+    target_include_directories(sparse_spmm_gpu_tests PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/cuda/include)
+  endif()
+  add_test(NAME sparse_spmm_gpu_tests COMMAND sparse_spmm_gpu_tests)
+  set_tests_properties(sparse_spmm_gpu_tests PROPERTIES SKIP_RETURN_CODE 77)
+  add_test(NAME sparse_spmm_gpu_tests_help COMMAND sparse_spmm_gpu_tests --help)
+  add_test(
+    NAME sparse_spmm_gpu_tests_rejects_unknown_backend
+    COMMAND sparse_spmm_gpu_tests --backends not-a-backend
+  )
+  set_tests_properties(sparse_spmm_gpu_tests_rejects_unknown_backend PROPERTIES WILL_FAIL TRUE)
+  add_test(
+    NAME sparse_spmm_gpu_tests_custom_skip_without_cuda
+    COMMAND sparse_spmm_gpu_tests --backends custom
+  )
+  set_tests_properties(sparse_spmm_gpu_tests_custom_skip_without_cuda PROPERTIES SKIP_RETURN_CODE 77)
 endif()
 
 if(SPARSE_BUILD_BENCHMARK)
@@ -218,5 +256,40 @@ if(SPARSE_BUILD_BENCHMARK)
       ${CMAKE_CURRENT_SOURCE_DIR}/cuda/include
       ${CMAKE_CURRENT_SOURCE_DIR}/cuda/src)
     set_target_properties(spmv_benchmark PROPERTIES CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON)
+  endif()
+
+  add_executable(spmm_benchmark bench/spmm_benchmark.cpp bench/cpu_benchmark.cpp)
+  target_include_directories(spmm_benchmark PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bench)
+  target_compile_definitions(spmm_benchmark PRIVATE
+    SPARSE_MATRIX_DIR="${CMAKE_SOURCE_DIR}/data/matrices")
+  target_link_libraries(spmm_benchmark PRIVATE sparse_spmv)
+  if(SPARSE_HAS_CUDA)
+    target_sources(spmm_benchmark PRIVATE bench/spmm_gpu_benchmark.cu)
+    target_compile_definitions(spmm_benchmark PRIVATE SPARSE_HAS_CUDA=1)
+    target_include_directories(spmm_benchmark PRIVATE
+      ${CMAKE_CURRENT_SOURCE_DIR}/cuda/include)
+    set_target_properties(spmm_benchmark PROPERTIES CUDA_STANDARD 17 CUDA_STANDARD_REQUIRED ON)
+  endif()
+  if(SPARSE_BUILD_TESTS)
+    add_test(
+      NAME spmm_benchmark_rejects_invalid_width
+      COMMAND spmm_benchmark --poisson 4 --width 0 --impl cpu --csv ${CMAKE_BINARY_DIR}/spmm_invalid.csv
+    )
+    set_tests_properties(spmm_benchmark_rejects_invalid_width PROPERTIES WILL_FAIL TRUE)
+    add_test(
+      NAME spmm_benchmark_rejects_unknown_argument
+      COMMAND spmm_benchmark --not-a-flag --csv ${CMAKE_BINARY_DIR}/spmm_unknown.csv
+    )
+    set_tests_properties(spmm_benchmark_rejects_unknown_argument PROPERTIES WILL_FAIL TRUE)
+    add_test(
+      NAME spmm_benchmark_rejects_invalid_repeats
+      COMMAND spmm_benchmark --poisson 4 --width 4 --repeats 0 --impl cpu --csv ${CMAKE_BINARY_DIR}/spmm_repeats.csv
+    )
+    set_tests_properties(spmm_benchmark_rejects_invalid_repeats PROPERTIES WILL_FAIL TRUE)
+    add_test(
+      NAME spmm_benchmark_rejects_invalid_seed
+      COMMAND spmm_benchmark --poisson 4 --width 4 --seed not-an-int --impl cpu --csv ${CMAKE_BINARY_DIR}/spmm_seed.csv
+    )
+    set_tests_properties(spmm_benchmark_rejects_invalid_seed PROPERTIES WILL_FAIL TRUE)
   endif()
 endif()
