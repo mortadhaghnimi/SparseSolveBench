@@ -1,0 +1,212 @@
+{
+  "suite": "suitesparse",
+  "gpu_label": "rtx8000",
+  "split": "all",
+  "timestamp_utc": "20261223T074620Z",
+  "git_commit": "9f5c36e0ac50a51fda88bf8e463ad144e44da9cd",
+  "git_worktree": "clean",
+  "warmup": 10,
+  "repeats": 50,
+  "precision": "both",
+  "impl": "all",
+  "cpu_threads": 8,
+  "timing_scopes": [
+    "kernel_event",
+    "resident_wall",
+    "per_call_wall",
+    "oneshot_wall"
+  ],
+  "independent_runs": 3,
+  "cases": [
+    {
+      "run_id": "rtx8000_run1_20261223T074620Z",
+      "id": "poisson512",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/poisson512.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/poisson512.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run1_20261223T074620Z",
+      "id": "cant",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/cant.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/cant.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run1_20261223T074620Z",
+      "id": "mac_econ_fwd500",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/mac_econ_fwd500.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/mac_econ_fwd500.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run1_20261223T074620Z",
+      "id": "pdb1HYS",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/pdb1HYS.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/pdb1HYS.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run1_20261223T074620Z",
+      "id": "cop20k_A",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/cop20k_A.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/cop20k_A.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run1_20261223T074620Z",
+      "id": "webbase-1M",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/webbase-1M.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/webbase-1M.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run1_20261223T074620Z",
+      "id": "mc2depi",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/mc2depi.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/mc2depi.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run1_20261223T074620Z",
+      "id": "scircuit",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/scircuit.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/scircuit.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run1_20261223T074620Z",
+      "id": "lp_osa_60",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/lp_osa_60.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run1_20261223T074620Z/lp_osa_60.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run2_20261223T074809Z",
+      "id": "poisson512",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/poisson512.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/poisson512.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run2_20261223T074809Z",
+      "id": "cant",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/cant.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/cant.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run2_20261223T074809Z",
+      "id": "mac_econ_fwd500",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/mac_econ_fwd500.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/mac_econ_fwd500.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run2_20261223T074809Z",
+      "id": "pdb1HYS",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/pdb1HYS.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/pdb1HYS.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run2_20261223T074809Z",
+      "id": "cop20k_A",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/cop20k_A.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/cop20k_A.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run2_20261223T074809Z",
+      "id": "webbase-1M",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/webbase-1M.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/webbase-1M.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run2_20261223T074809Z",
+      "id": "mc2depi",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/mc2depi.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/mc2depi.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run2_20261223T074809Z",
+      "id": "scircuit",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/scircuit.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/scircuit.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run2_20261223T074809Z",
+      "id": "lp_osa_60",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/lp_osa_60.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run2_20261223T074809Z/lp_osa_60.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run3_20261223T074957Z",
+      "id": "poisson512",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/poisson512.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/poisson512.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run3_20261223T074957Z",
+      "id": "cant",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/cant.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/cant.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run3_20261223T074957Z",
+      "id": "mac_econ_fwd500",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/mac_econ_fwd500.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/mac_econ_fwd500.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run3_20261223T074957Z",
+      "id": "pdb1HYS",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/pdb1HYS.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/pdb1HYS.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run3_20261223T074957Z",
+      "id": "cop20k_A",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/cop20k_A.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/cop20k_A.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run3_20261223T074957Z",
+      "id": "webbase-1M",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/webbase-1M.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/webbase-1M.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run3_20261223T074957Z",
+      "id": "mc2depi",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/mc2depi.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/mc2depi.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run3_20261223T074957Z",
+      "id": "scircuit",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/scircuit.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/scircuit.csv.meta.json"
+    },
+    {
+      "run_id": "rtx8000_run3_20261223T074957Z",
+      "id": "lp_osa_60",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/lp_osa_60.csv",
+      "sidecar": "$HOME/ssb-eval/out/rtx8000/spmv/rtx8000_run3_20261223T074957Z/lp_osa_60.csv.meta.json"
+    }
+  ],
+  "skipped": []
+}

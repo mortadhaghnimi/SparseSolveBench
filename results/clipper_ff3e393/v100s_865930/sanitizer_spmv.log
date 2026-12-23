@@ -1,0 +1,121 @@
+CUDA device: Tesla V100S-PCIE-32GB
+[ RUN      ] gpu_known_product_fp32
+[       OK ] gpu_known_product_fp32
+[ RUN      ] gpu_empty_rows_fp32
+[       OK ] gpu_empty_rows_fp32
+[ RUN      ] gpu_irregular_rows_fp32
+[       OK ] gpu_irregular_rows_fp32
+[ RUN      ] gpu_rectangular_fp32
+[       OK ] gpu_rectangular_fp32
+[ RUN      ] gpu_random_fp32
+[       OK ] gpu_random_fp32
+[ RUN      ] gpu_poisson_fp32
+[       OK ] gpu_poisson_fp32
+[ RUN      ] gpu_skewed_and_long_rows_fp32
+[       OK ] gpu_skewed_and_long_rows_fp32
+[ RUN      ] gpu_matrix_market_fp32
+[       OK ] gpu_matrix_market_fp32
+[ RUN      ] gpu_zero_nnz_fp32
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp32
+[ RUN      ] gpu_nondefault_stream_fp32
+[       OK ] gpu_nondefault_stream_fp32
+[ RUN      ] gpu_long_and_empty_fp32
+[       OK ] gpu_long_and_empty_fp32
+[ RUN      ] gpu_bcsstk14_fp32
+[       OK ] gpu_bcsstk14_fp32
+[ RUN      ] gpu_known_product_fp64
+[       OK ] gpu_known_product_fp64
+[ RUN      ] gpu_empty_rows_fp64
+[       OK ] gpu_empty_rows_fp64
+[ RUN      ] gpu_irregular_rows_fp64
+[       OK ] gpu_irregular_rows_fp64
+[ RUN      ] gpu_rectangular_fp64
+[       OK ] gpu_rectangular_fp64
+[ RUN      ] gpu_random_fp64
+[       OK ] gpu_random_fp64
+[ RUN      ] gpu_poisson_fp64
+[       OK ] gpu_poisson_fp64
+[ RUN      ] gpu_skewed_and_long_rows_fp64
+[       OK ] gpu_skewed_and_long_rows_fp64
+[ RUN      ] gpu_matrix_market_fp64
+[       OK ] gpu_matrix_market_fp64
+[ RUN      ] gpu_zero_nnz_fp64
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp64
+[ RUN      ] gpu_nondefault_stream_fp64
+[       OK ] gpu_nondefault_stream_fp64
+[ RUN      ] gpu_long_and_empty_fp64
+[       OK ] gpu_long_and_empty_fp64
+[ RUN      ] gpu_bcsstk14_fp64
+[       OK ] gpu_bcsstk14_fp64
+GPU tests: 198 checks, 0 failures
+$HOME/ssb-clean-ff3e393/out/v100s_865930/sanitizer_spmv/custom_racecheck.log: hazards=0 errors=0 warnings=0 exitcode=0 cusparse=False custom=False
+wrote $HOME/ssb-clean-ff3e393/out/v100s_865930/sanitizer_spmv/racecheck_summary.json
+Wrote sanitizer logs under $HOME/ssb-clean-ff3e393/out/v100s_865930/sanitizer_spmv
+========= COMPUTE-SANITIZER
+CUDA device: Tesla V100S-PCIE-32GB
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix poisson2d_n32 precision=fp64 nrows=1024 ncols=1024 nnz=4992 mean_nnz_per_row=4.875 max_nnz_per_row=5
+cpu_reference               fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.009479 resident_wall_median_ms=0.009479 per_call_wall_median_ms=0.009479 oneshot_wall_median_ms=0.009479
+cpu_serial_compute          fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.0043395 resident_wall_median_ms=0.0043395 per_call_wall_median_ms=0.0043395 oneshot_wall_median_ms=0.0043395
+cpu_openmp_compute          fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.004329 resident_wall_median_ms=0.004329 per_call_wall_median_ms=0.004329 oneshot_wall_median_ms=0.004329
+cuda_thread_per_row         fp64     nrows=1024 ncols=1024 nnz=4992 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=1.00043 resident_wall_median_ms=0.385289 per_call_wall_median_ms=0.155902 oneshot_wall_median_ms=0.224691
+cuda_warp_per_row           fp64     nrows=1024 ncols=1024 nnz=4992 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.100368 resident_wall_median_ms=0.119978 per_call_wall_median_ms=0.144902 oneshot_wall_median_ms=0.211304
+cuda_short_rows             fp64     nrows=1024 ncols=1024 nnz=4992 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.079856 resident_wall_median_ms=0.100317 per_call_wall_median_ms=0.125537 oneshot_wall_median_ms=0.193224
+cuda_adaptive:cuda_short_rowsfp64     nrows=1024 ncols=1024 nnz=4992 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.0804 resident_wall_median_ms=0.105269 per_call_wall_median_ms=0.124782 oneshot_wall_median_ms=0.194019
+cuda_generated_lpr8         fp64     nrows=1024 ncols=1024 nnz=4992 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.076288 resident_wall_median_ms=0.0988415 per_call_wall_median_ms=0.115276 oneshot_wall_median_ms=0.194
+cuda_generated_lpr16        fp64     nrows=1024 ncols=1024 nnz=4992 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.080928 resident_wall_median_ms=0.101768 per_call_wall_median_ms=0.124758 oneshot_wall_median_ms=0.191924
+cusparse                    fp64     nrows=1024 ncols=1024 nnz=4992 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.2468 resident_wall_median_ms=0.2987 per_call_wall_median_ms=0.323608 oneshot_wall_median_ms=0.514412
+Wrote $HOME/ssb-clean-ff3e393/src-v100s/results/spmv/sanitizer_smoke.csv and $HOME/ssb-clean-ff3e393/src-v100s/results/spmv/sanitizer_smoke.csv.meta.json
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+CUDA device: Tesla V100S-PCIE-32GB
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix skewed_64x64_h4_s20261221 precision=fp64 nrows=64 ncols=64 nnz=368 mean_nnz_per_row=5.75 max_nnz_per_row=32
+cpu_reference               fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.0009705 resident_wall_median_ms=0.0009705 per_call_wall_median_ms=0.0009705 oneshot_wall_median_ms=0.0009705
+cpu_serial_compute          fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz" correctness=pass max_abs=4.44089e-16 kernel_event_median_ms=0.000457 resident_wall_median_ms=0.000457 per_call_wall_median_ms=0.000457 oneshot_wall_median_ms=0.000457
+cpu_openmp_compute          fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz" correctness=pass max_abs=4.44089e-16 kernel_event_median_ms=0.001712 resident_wall_median_ms=0.001712 per_call_wall_median_ms=0.001712 oneshot_wall_median_ms=0.001712
+cuda_thread_per_row         fp64     nrows=64 ncols=64 nnz=368 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=1.00198 resident_wall_median_ms=0.474069 per_call_wall_median_ms=0.327915 oneshot_wall_median_ms=0.373724
+cuda_warp_per_row           fp64     nrows=64 ncols=64 nnz=368 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.0732 resident_wall_median_ms=0.09569 per_call_wall_median_ms=0.114133 oneshot_wall_median_ms=0.151901
+cuda_short_rows             fp64     nrows=64 ncols=64 nnz=368 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.099344 resident_wall_median_ms=0.121335 per_call_wall_median_ms=0.14351 oneshot_wall_median_ms=0.18129
+cuda_adaptive:cuda_thread_per_rowfp64     nrows=64 ncols=64 nnz=368 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.290816 resident_wall_median_ms=0.31163 per_call_wall_median_ms=0.329106 oneshot_wall_median_ms=0.374042
+cuda_generated_lpr8         fp64     nrows=64 ncols=64 nnz=368 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.095744 resident_wall_median_ms=0.120728 per_call_wall_median_ms=0.133962 oneshot_wall_median_ms=0.180235
+cuda_generated_lpr16        fp64     nrows=64 ncols=64 nnz=368 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.075776 resident_wall_median_ms=0.0976505 per_call_wall_median_ms=0.113831 oneshot_wall_median_ms=0.160715
+cusparse                    fp64     nrows=64 ncols=64 nnz=368 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=7.77156e-16 kernel_event_median_ms=0.24424 resident_wall_median_ms=0.285286 per_call_wall_median_ms=0.307585 oneshot_wall_median_ms=0.472017
+Wrote $HOME/ssb-clean-ff3e393/src-v100s/results/spmv/sanitizer_skewed.csv and $HOME/ssb-clean-ff3e393/src-v100s/results/spmv/sanitizer_skewed.csv.meta.json
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+CUDA device: Tesla V100S-PCIE-32GB
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix longrows_32x64_nnz32_s20261221 precision=fp64 nrows=32 ncols=64 nnz=1024 mean_nnz_per_row=32 max_nnz_per_row=32
+cpu_reference               fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.0019365 resident_wall_median_ms=0.0019365 per_call_wall_median_ms=0.0019365 oneshot_wall_median_ms=0.0019365
+cpu_serial_compute          fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz" correctness=pass max_abs=1.77636e-15 kernel_event_median_ms=0.001095 resident_wall_median_ms=0.001095 per_call_wall_median_ms=0.001095 oneshot_wall_median_ms=0.001095
+cpu_openmp_compute          fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz" correctness=pass max_abs=1.77636e-15 kernel_event_median_ms=0.0016945 resident_wall_median_ms=0.0016945 per_call_wall_median_ms=0.0016945 oneshot_wall_median_ms=0.0016945
+cuda_thread_per_row         fp64     nrows=32 ncols=64 nnz=1024 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=1.33227e-15 kernel_event_median_ms=0.997888 resident_wall_median_ms=0.463213 per_call_wall_median_ms=0.309914 oneshot_wall_median_ms=0.349896
+cuda_warp_per_row           fp64     nrows=32 ncols=64 nnz=1024 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.073712 resident_wall_median_ms=0.0948795 per_call_wall_median_ms=0.115042 oneshot_wall_median_ms=0.158692
+cuda_short_rows             fp64     nrows=32 ncols=64 nnz=1024 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.104976 resident_wall_median_ms=0.126679 per_call_wall_median_ms=0.143313 oneshot_wall_median_ms=0.19258
+cuda_adaptive:cuda_warp_per_rowfp64     nrows=32 ncols=64 nnz=1024 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.072208 resident_wall_median_ms=0.10331 per_call_wall_median_ms=0.115135 oneshot_wall_median_ms=0.153921
+cuda_generated_lpr8         fp64     nrows=32 ncols=64 nnz=1024 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.099856 resident_wall_median_ms=0.120741 per_call_wall_median_ms=0.147645 oneshot_wall_median_ms=0.18205
+cuda_generated_lpr16        fp64     nrows=32 ncols=64 nnz=1024 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.078352 resident_wall_median_ms=0.0989785 per_call_wall_median_ms=0.12175 oneshot_wall_median_ms=0.162326
+cusparse                    fp64     nrows=32 ncols=64 nnz=1024 device="Tesla V100S-PCIE-32GB" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.209392 resident_wall_median_ms=0.254661 per_call_wall_median_ms=0.278979 oneshot_wall_median_ms=0.445811
+Wrote $HOME/ssb-clean-ff3e393/src-v100s/results/spmv/sanitizer_longrows.csv and $HOME/ssb-clean-ff3e393/src-v100s/results/spmv/sanitizer_longrows.csv.meta.json
+========= ERROR SUMMARY: 0 errors

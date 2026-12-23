@@ -1,0 +1,40 @@
+timestamp_utc=2026-12-23T07:34:18Z
+job_id=865948
+node=g052
+git_commit=9f5c36e0ac50a51fda88bf8e463ad144e44da9cd
+git_status=0
+gpu_label=h100
+cuda_architectures=90
+steps=tests sanitizer spmv spmm ptxas ncu
+cpu_threads=8
+Model name:                              Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz
+Socket(s):                               2
+NUMA node(s):                            2
+name, compute_cap, driver_version, memory.total [MiB], ecc.mode.current, clocks.max.sm [MHz], clocks.max.memory [MHz]
+NVIDIA H100 NVL, 9.0, 610.43.02, 95830 MiB, Enabled, 1785 MHz, 2619 MHz
+Wed Dec 23 02:34:18 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H100 NVL                Off |   00000000:42:00.0 Off |                    0 |
+| N/A   29C    P0             59W /  400W |       0MiB /  95830MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:21:03_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0

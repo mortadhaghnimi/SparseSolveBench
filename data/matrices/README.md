@@ -53,7 +53,22 @@ python scripts/characterize_matrix.py --matrix data/matrices/west0479.mtx
 The download script verifies SHA-256 checksums recorded in the manifest,
 writes only the requested destination, and does not delete existing files.
 
-Structural statistics for the selected matrices are in
+## SuiteSparse evaluation set
+
+[suitesparse_manifest.json](suitesparse_manifest.json) lists eight larger
+matrices (0.96 to 4.3 million nonzeros) used by the SpMV and SpMM study in
+[reports/suitesparse_study.md](../../reports/suitesparse_study.md). Each entry
+records the source page, archive and `.mtx` SHA-256, row statistics, and whether
+the matrix is used for tuning or held out. The matrices are not committed:
+
+```bash
+python scripts/download_matrices.py --dest data/matrices \
+  --manifest data/matrices/suitesparse_manifest.json
+```
+
+## Statistics and citation
+
+Structural statistics for the NIST matrices are in
 [characterization.json](characterization.json). Those numbers describe sparsity
 pattern only. They are not performance results.
 

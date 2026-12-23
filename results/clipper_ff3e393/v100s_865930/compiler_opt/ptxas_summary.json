@@ -1,0 +1,51 @@
+[
+  {
+    "log": "device_maxrregcount_32.ptxas.txt",
+    "registers": 32,
+    "spill_stores_bytes": 0,
+    "spill_loads_bytes": 0,
+    "shared_memory_bytes": null
+  },
+  {
+    "log": "device_ptxas_O0.ptxas.txt",
+    "registers": 27,
+    "spill_stores_bytes": 0,
+    "spill_loads_bytes": 0,
+    "shared_memory_bytes": null
+  },
+  {
+    "log": "device_ptxas_O3.ptxas.txt",
+    "registers": 32,
+    "spill_stores_bytes": 0,
+    "spill_loads_bytes": 0,
+    "shared_memory_bytes": null
+  },
+  {
+    "log": "host_nvcc_O0.ptxas.txt",
+    "registers": 32,
+    "spill_stores_bytes": 0,
+    "spill_loads_bytes": 0,
+    "shared_memory_bytes": null
+  },
+  {
+    "log": "host_nvcc_O2.ptxas.txt",
+    "registers": 32,
+    "spill_stores_bytes": 0,
+    "spill_loads_bytes": 0,
+    "shared_memory_bytes": null
+  },
+  {
+    "log": "host_nvcc_O3.ptxas.txt",
+    "registers": 32,
+    "spill_stores_bytes": 0,
+    "spill_loads_bytes": 0,
+    "shared_memory_bytes": null
+  },
+  {
+    "log": "host_xcompiler_O2.ptxas.txt",
+    "registers": 32,
+    "spill_stores_bytes": 0,
+    "spill_loads_bytes": 0,
+    "shared_memory_bytes": null
+  }
+]

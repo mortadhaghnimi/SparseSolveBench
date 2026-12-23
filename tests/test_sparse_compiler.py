@@ -109,3 +109,20 @@ def test_cli_dump_ir():
     )
     assert '"operation"' in completed.stdout
     assert '"kind": "thread_per_row"' in completed.stdout
+
+
+@pytest.mark.parametrize(
+    ("example", "library_kernel"),
+    [("thread_fp64", "dsl_spmv_thread"), ("subwarp_fp32", "dsl_spmv_lpr8"), ("warp_fp64", "dsl_spmv_warp")],
+)
+def test_examples_emit_the_kernels_compiled_into_the_library(example, library_kernel):
+    """The GPU tests run the library header, so the examples must lower to the same code."""
+
+    def kernel(text: str, name: str) -> str:
+        start = text.index(f"__global__ void {name}(")
+        return text[start : text.index("\n}\n", start)].replace(name, "KERNEL")
+
+    result = compile_dsl_file(ROOT / "examples" / "dsl" / f"{example}.dsl")
+    header = (ROOT / "cpp/cuda/src/dsl_generated_spmv.cuh").read_text(encoding="utf-8")
+    emitted_name = result.cuda_source.split("__global__ void ")[1].split("(")[0]
+    assert kernel(result.cuda_source, emitted_name) == kernel(header, library_kernel)

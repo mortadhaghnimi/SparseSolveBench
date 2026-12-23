@@ -1,0 +1,954 @@
+Wed Dec 23 02:06:58 EST 2026
+git_commit=ff3e3938a99217c21c064e238f04187a30fd51a5
+git_status=0
+build_dir=$WORK_DIR
+output_dir=$HOME/ssb-clean-ff3e393/out/h100_865929
+cuda_architectures=90
+Wed Dec 23 02:06:59 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H100 NVL                Off |   00000000:42:00.0 Off |                    0 |
+| N/A   27C    P0             57W /  400W |       0MiB /  95830MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:21:03_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/g++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found OpenMP_CXX: -fopenmp (found version "4.5") 
+-- Found OpenMP: TRUE (found version "4.5")  
+-- OpenMP found: building cpu_openmp_compute
+-- Looking for a CUDA compiler
+-- Looking for a CUDA compiler - /usr/local/cuda-12.9/bin/nvcc
+-- The CUDA compiler identification is NVIDIA 12.9.86
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /usr/local/cuda-12.9/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Found CUDAToolkit: /usr/local/cuda-12.9/targets/x86_64-linux/include (found version "12.9.86") 
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE  
+-- CUDA toolkit found: building GPU SpMV backends
+-- CUDA toolkit version: 12.9.86
+-- CMAKE_CUDA_ARCHITECTURES=90
+-- SPARSE_ENABLE_SM70=OFF SPARSE_ENABLE_SM80=OFF
+-- Found Python3: /usr/bin/python3 (found version "3.12.3") found components: Interpreter 
+-- Configuring done (6.7s)
+-- Generating done (0.0s)
+-- Build files have been written to: $WORK_DIR
+[  3%] Building CXX object cpp/CMakeFiles/sparse_cpu.dir/src/matrix_market.cpp.o
+[  7%] Building CXX object cpp/CMakeFiles/sparse_cpu.dir/src/host_info.cpp.o
+[ 10%] Linking CXX static library libsparse_cpu.a
+[ 10%] Built target sparse_cpu
+[ 14%] Building CUDA object cpp/CMakeFiles/sparse_cuda.dir/cuda/src/cuda_spmv.cu.o
+[ 28%] Building CUDA object cpp/CMakeFiles/sparse_cuda.dir/cuda/src/cuda_spmm.cu.o
+[ 28%] Building CUDA object cpp/CMakeFiles/sparse_cuda.dir/cuda/src/cuda_runtime_info.cu.o
+[ 28%] Building CUDA object cpp/CMakeFiles/sparse_cuda.dir/cuda/src/cuda_dsl_spmv.cu.o
+[ 28%] Building CUDA object cpp/CMakeFiles/sparse_cuda.dir/cuda/src/cusparse_spmv.cu.o
+[ 32%] Building CUDA object cpp/CMakeFiles/sparse_cuda.dir/cuda/src/cusparse_spmm.cu.o
+[ 35%] Linking CXX static library libsparse_cuda.a
+[ 35%] Built target sparse_cuda
+[ 42%] Building CXX object cpp/CMakeFiles/sparse_gpu_tests.dir/tests/test_gpu.cpp.o
+[ 46%] Building CXX object cpp/CMakeFiles/spmv_benchmark.dir/bench/spmv_benchmark.cpp.o
+[ 50%] Building CXX object cpp/CMakeFiles/sparse_spmm_tests.dir/bench/cpu_benchmark.cpp.o
+[ 39%] Building CXX object cpp/CMakeFiles/sparse_cpu_tests.dir/tests/test_cpu.cpp.o
+[ 53%] Building CXX object cpp/CMakeFiles/sparse_cpu_tests.dir/bench/cpu_benchmark.cpp.o
+[ 57%] Building CXX object cpp/CMakeFiles/sparse_spmm_gpu_tests.dir/tests/test_spmm_gpu.cpp.o
+[ 60%] Building CXX object cpp/CMakeFiles/spmm_benchmark.dir/bench/spmm_benchmark.cpp.o
+[ 64%] Building CXX object cpp/CMakeFiles/sparse_spmm_tests.dir/tests/test_spmm.cpp.o
+[ 67%] Building CXX object cpp/CMakeFiles/spmm_benchmark.dir/bench/cpu_benchmark.cpp.o
+[ 71%] Building CUDA object cpp/CMakeFiles/spmv_benchmark.dir/bench/gpu_benchmark.cu.o
+[ 75%] Building CXX object cpp/CMakeFiles/spmv_benchmark.dir/bench/cpu_benchmark.cpp.o
+[ 78%] Building CUDA object cpp/CMakeFiles/spmm_benchmark.dir/bench/spmm_gpu_benchmark.cu.o
+[ 82%] Linking CXX executable sparse_spmm_tests
+[ 82%] Built target sparse_spmm_tests
+[ 85%] Linking CXX executable sparse_gpu_tests
+[ 85%] Built target sparse_gpu_tests
+[ 89%] Linking CXX executable spmm_benchmark
+[ 92%] Linking CXX executable sparse_spmm_gpu_tests
+[ 92%] Built target spmm_benchmark
+[ 92%] Built target sparse_spmm_gpu_tests
+[ 96%] Linking CXX executable sparse_cpu_tests
+[ 96%] Built target sparse_cpu_tests
+[100%] Linking CXX executable spmv_benchmark
+[100%] Built target spmv_benchmark
+[ RUN      ] known_product_fp32
+[       OK ] known_product_fp32
+[ RUN      ] known_product_fp64
+[       OK ] known_product_fp64
+[ RUN      ] empty_rows_fp32
+[       OK ] empty_rows_fp32
+[ RUN      ] empty_rows_fp64
+[       OK ] empty_rows_fp64
+[ RUN      ] irregular_rows_fp32
+[       OK ] irregular_rows_fp32
+[ RUN      ] irregular_rows_fp64
+[       OK ] irregular_rows_fp64
+[ RUN      ] rectangular_fp32
+[       OK ] rectangular_fp32
+[ RUN      ] rectangular_fp64
+[       OK ] rectangular_fp64
+[ RUN      ] unsorted_columns_fp32
+[       OK ] unsorted_columns_fp32
+[ RUN      ] unsorted_columns_fp64
+[       OK ] unsorted_columns_fp64
+[ RUN      ] random_deterministic_fp32
+[       OK ] random_deterministic_fp32
+[ RUN      ] random_deterministic_fp64
+[       OK ] random_deterministic_fp64
+[ RUN      ] invalid_csr_inputs
+[       OK ] invalid_csr_inputs
+[ RUN      ] empty_and_zero_dimensions
+[       OK ] empty_and_zero_dimensions
+[ RUN      ] matrix_market_loader
+[       OK ] matrix_market_loader
+[ RUN      ] deterministic_generators
+[       OK ] deterministic_generators
+[ RUN      ] sha256_and_csr_fingerprint
+[       OK ] sha256_and_csr_fingerprint
+[ RUN      ] row_magnitude_relative_error
+[       OK ] row_magnitude_relative_error
+[ RUN      ] timing_summary_median_and_variability
+[       OK ] timing_summary_median_and_variability
+[ RUN      ] bcsstk14_cpu_reference
+[       OK ] bcsstk14_cpu_reference
+[ RUN      ] optimized_cpu_fp32
+[       OK ] optimized_cpu_fp32
+[ RUN      ] optimized_cpu_fp64
+[       OK ] optimized_cpu_fp64
+[ RUN      ] aliasing_and_nonfinite
+[       OK ] aliasing_and_nonfinite
+[ RUN      ] matrix_stats_and_adaptive
+[       OK ] matrix_stats_and_adaptive
+[ RUN      ] edge_shapes_and_duplicates
+[       OK ] edge_shapes_and_duplicates
+[ RUN      ] openmp_thread_option
+[       OK ] openmp_thread_option
+[ RUN      ] cpu_backend_dispatch
+[       OK ] cpu_backend_dispatch
+CPU tests: 141 checks, 0 failures
+CUDA device: NVIDIA H100 NVL
+[ RUN      ] gpu_known_product_fp32
+[       OK ] gpu_known_product_fp32
+[ RUN      ] gpu_empty_rows_fp32
+[       OK ] gpu_empty_rows_fp32
+[ RUN      ] gpu_irregular_rows_fp32
+[       OK ] gpu_irregular_rows_fp32
+[ RUN      ] gpu_rectangular_fp32
+[       OK ] gpu_rectangular_fp32
+[ RUN      ] gpu_random_fp32
+[       OK ] gpu_random_fp32
+[ RUN      ] gpu_poisson_fp32
+[       OK ] gpu_poisson_fp32
+[ RUN      ] gpu_skewed_and_long_rows_fp32
+[       OK ] gpu_skewed_and_long_rows_fp32
+[ RUN      ] gpu_matrix_market_fp32
+[       OK ] gpu_matrix_market_fp32
+[ RUN      ] gpu_zero_nnz_fp32
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp32
+[ RUN      ] gpu_nondefault_stream_fp32
+[       OK ] gpu_nondefault_stream_fp32
+[ RUN      ] gpu_long_and_empty_fp32
+[       OK ] gpu_long_and_empty_fp32
+[ RUN      ] gpu_bcsstk14_fp32
+[       OK ] gpu_bcsstk14_fp32
+[ RUN      ] gpu_known_product_fp64
+[       OK ] gpu_known_product_fp64
+[ RUN      ] gpu_empty_rows_fp64
+[       OK ] gpu_empty_rows_fp64
+[ RUN      ] gpu_irregular_rows_fp64
+[       OK ] gpu_irregular_rows_fp64
+[ RUN      ] gpu_rectangular_fp64
+[       OK ] gpu_rectangular_fp64
+[ RUN      ] gpu_random_fp64
+[       OK ] gpu_random_fp64
+[ RUN      ] gpu_poisson_fp64
+[       OK ] gpu_poisson_fp64
+[ RUN      ] gpu_skewed_and_long_rows_fp64
+[       OK ] gpu_skewed_and_long_rows_fp64
+[ RUN      ] gpu_matrix_market_fp64
+[       OK ] gpu_matrix_market_fp64
+[ RUN      ] gpu_zero_nnz_fp64
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp64
+[ RUN      ] gpu_nondefault_stream_fp64
+[       OK ] gpu_nondefault_stream_fp64
+[ RUN      ] gpu_long_and_empty_fp64
+[       OK ] gpu_long_and_empty_fp64
+[ RUN      ] gpu_bcsstk14_fp64
+[       OK ] gpu_bcsstk14_fp64
+GPU tests: 198 checks, 0 failures
+[ RUN      ] cpu_spmm_matches_spmv_fp32
+[       OK ] cpu_spmm_matches_spmv_fp32
+[ RUN      ] cpu_spmm_matches_spmv_fp64
+[       OK ] cpu_spmm_matches_spmv_fp64
+[ RUN      ] cpu_spmm_edges_fp32
+[       OK ] cpu_spmm_edges_fp32
+[ RUN      ] cpu_spmm_edges_fp64
+[       OK ] cpu_spmm_edges_fp64
+CPU SpMM tests: 124 checks, 0 failures
+CUDA device: NVIDIA H100 NVL
+Backend group: all
+[ RUN      ] gpu_spmm_and_dsl_fp32_all
+[       OK ] gpu_spmm_and_dsl_fp32_all
+[ RUN      ] gpu_spmm_and_dsl_fp64_all
+[       OK ] gpu_spmm_and_dsl_fp64_all
+GPU SpMM/DSL tests: 956 checks, 0 failures
+cuda_thread kernel_event median_ms=0.050368
+cuda_thread resident_wall median_ms=0.0535401
+cuda_thread per_call_wall median_ms=0.215233
+cuda_thread oneshot_wall median_ms=0.326595
+kernel_event_action=resident custom SpMM kernel
+resident_wall_action=resident custom SpMM kernel plus device synchronization
+per_call_wall_action=H2D(B) + custom SpMM + D2H(C)
+oneshot_wall_action=allocation, upload, and custom SpMM
+Wrote $HOME/ssb-clean-ff3e393/out/h100_865929/spmm.csv and $HOME/ssb-clean-ff3e393/out/h100_865929/spmm.csv.865929-thread.meta.json
+cuda_warp kernel_event median_ms=0.01824
+cuda_warp resident_wall median_ms=0.022162
+cuda_warp per_call_wall median_ms=0.18047
+cuda_warp oneshot_wall median_ms=0.288593
+kernel_event_action=resident custom SpMM kernel
+resident_wall_action=resident custom SpMM kernel plus device synchronization
+per_call_wall_action=H2D(B) + custom SpMM + D2H(C)
+oneshot_wall_action=allocation, upload, and custom SpMM
+Wrote $HOME/ssb-clean-ff3e393/out/h100_865929/spmm.csv and $HOME/ssb-clean-ff3e393/out/h100_865929/spmm.csv.865929-warp.meta.json
+cusparse kernel_event median_ms=0.018976
+cusparse resident_wall median_ms=0.022608
+cusparse per_call_wall median_ms=0.184295
+cusparse oneshot_wall median_ms=1.63289
+kernel_event_action=resident cuSPARSE SpMM
+resident_wall_action=resident cuSPARSE SpMM plus device synchronization
+per_call_wall_action=H2D(B) + cuSPARSE SpMM + D2H(C)
+oneshot_wall_action=allocation, upload, cuSPARSE setup, and SpMM
+Wrote $HOME/ssb-clean-ff3e393/out/h100_865929/spmm.csv and $HOME/ssb-clean-ff3e393/out/h100_865929/spmm.csv.865929-cusparse.meta.json
+{
+  "nvcc": "/usr/local/cuda-12.9/bin/nvcc",
+  "host_compiler": "/usr/bin/g++",
+  "host_compiler_version": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "flags": [
+    {
+      "flag": "-O0",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-O1",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-O2",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-O3",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-O0",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-O1",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-O2",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-O3",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "--use_fast_math",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-v",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xcompiler=-O2",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xcompiler=-O3",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "--maxrregcount=32",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "--maxrregcount=64",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "--extra-device-vectorization",
+      "mentioned_in_nvcc_help": true
+    }
+  ],
+  "unroll_token_in_nvcc_help": false,
+  "nvcc_version": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2025 NVIDIA Corporation\nBuilt on Tue_May_27_02:21:03_PDT_2025\nCuda compilation tools, release 12.9, V12.9.86\nBuild cuda_12.9.r12.9/compiler.36037853_0",
+  "status": "queried",
+  "note": "NVIDIA documents nvcc -O/--optimize as host-code optimization. Device optimization is controlled by ptxas, passed with -Xptxas. ptxas --opt-level/-O defaults to 3. -Xcompiler passes extra host compiler flags. --maxrregcount limits device registers. A missing unroll token means this study does not invent a dedicated unroll flag."
+}
+{
+  "status": "completed",
+  "nvcc": "/usr/local/cuda-12.9/bin/nvcc",
+  "arch": "90",
+  "host_compiler": "/usr/bin/g++",
+  "gpu": {
+    "available": "true",
+    "name": "NVIDIA H100 NVL",
+    "compute_capability": "9.0",
+    "driver_version": "610.43.02"
+  },
+  "warmup": 5,
+  "repeats": 20,
+  "cases": [
+    {
+      "name": "host_nvcc_O3",
+      "role": "host",
+      "nvcc_flags": [
+        "-O3"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O3",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O3.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.225 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00521600014\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00598399993\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00591999991",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00521600014"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00598399993"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00591999991"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "host_nvcc_O2",
+      "role": "host",
+      "nvcc_flags": [
+        "-O2"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O2",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O2",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O2.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.271 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00524799991\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00604799995\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00588800013",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00524799991"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00604799995"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00588800013"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "host_nvcc_O0",
+      "role": "host",
+      "nvcc_flags": [
+        "-O0"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O0",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O0",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O0.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.103 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00521600014\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00598399993\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00595200015",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00521600014"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00598399993"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00595200015"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "host_xcompiler_O2",
+      "role": "host",
+      "nvcc_flags": [
+        "-O3"
+      ],
+      "host_flags": [
+        "-O2"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O2",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_xcompiler_O2",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_xcompiler_O2.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.252 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00521600014\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00595200015\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00595200015",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00521600014"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00595200015"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00595200015"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "device_ptxas_O3",
+      "role": "device",
+      "nvcc_flags": [
+        "-O3",
+        "-Xptxas=-O3"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "-Xptxas=-O3",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_ptxas_O3",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_ptxas_O3.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.207 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00543999998\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.0060800002\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00630400004",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00543999998"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.0060800002"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00630400004"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "device_ptxas_O0",
+      "role": "device",
+      "nvcc_flags": [
+        "-O3",
+        "-Xptxas=-O0"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "-Xptxas=-O0",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_ptxas_O0",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_ptxas_O0.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 29 registers, used 0 barriers\nptxas info    : Compile time = 4.453 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00742400018\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.0101760002\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.0100159999",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00742400018"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.0101760002"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.0100159999"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "device_maxrregcount_32",
+      "role": "device",
+      "nvcc_flags": [
+        "-O3",
+        "--maxrregcount=32"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "--maxrregcount=32",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_maxrregcount_32",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_maxrregcount_32.ptxas.txt",
+      "ptxas_output": "ptxas info    : Overriding maximum register limit 256 for '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' with  32 of maxrregcount option\nptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.225 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00528000016\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00604799995\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00595200015",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00528000016"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00604799995"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00595200015"
+        }
+      ],
+      "status": "ran"
+    }
+  ],
+  "note": "Compiler-flag experiments are separate from SpMV schedule experiments. nvcc -O optimizes host code. Device optimization uses -Xptxas. Host-flag timing differences are not GPU kernel speedups.",
+  "probe": "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu",
+  "measurements": [
+    "smoke_3x3",
+    "poisson16",
+    "poisson32"
+  ],
+  "nvcc_version": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2025 NVIDIA Corporation\nBuilt on Tue_May_27_02:21:03_PDT_2025\nCuda compilation tools, release 12.9, V12.9.86\nBuild cuda_12.9.r12.9/compiler.36037853_0",
+  "host_compiler_version": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "flag_query_exit_code": 0,
+  "unroll_token_in_nvcc_help": false,
+  "ptxas_summary": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/ptxas_summary.json"
+}
+{
+  "ncu": "/usr/local/cuda-12.9/bin/ncu",
+  "candidates": [
+    "dram__throughput.avg.pct_of_peak_sustained_elapsed",
+    "dram__bytes.sum",
+    "l1tex__t_sector_hit_rate.pct",
+    "sm__warps_active.avg.pct_of_peak_sustained_active",
+    "launch__registers_per_thread",
+    "smsp__warps_elapsed.avg",
+    "smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio",
+    "smsp__average_warps_issue_stalled_memory_dependency_per_issue_active.ratio",
+    "gpu__time_duration.sum"
+  ],
+  "status": "queried",
+  "ncu_version": "NVIDIA (R) Nsight Compute Command Line Profiler\nCopyright (c) 2018-2025 NVIDIA Corporation\nVersion 2025.2.1.0 (build 35987062) (public-release)",
+  "query_exit_code": 0,
+  "candidates_present": [],
+  "candidates_missing": [
+    "dram__throughput.avg.pct_of_peak_sustained_elapsed",
+    "dram__bytes.sum",
+    "l1tex__t_sector_hit_rate.pct",
+    "sm__warps_active.avg.pct_of_peak_sustained_active",
+    "launch__registers_per_thread",
+    "smsp__warps_elapsed.avg",
+    "smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio",
+    "smsp__average_warps_issue_stalled_memory_dependency_per_issue_active.ratio",
+    "gpu__time_duration.sum"
+  ]
+}
+CUDA device: NVIDIA H100 NVL
+[ RUN      ] gpu_known_product_fp32
+[       OK ] gpu_known_product_fp32
+[ RUN      ] gpu_empty_rows_fp32
+[       OK ] gpu_empty_rows_fp32
+[ RUN      ] gpu_irregular_rows_fp32
+[       OK ] gpu_irregular_rows_fp32
+[ RUN      ] gpu_rectangular_fp32
+[       OK ] gpu_rectangular_fp32
+[ RUN      ] gpu_random_fp32
+[       OK ] gpu_random_fp32
+[ RUN      ] gpu_poisson_fp32
+[       OK ] gpu_poisson_fp32
+[ RUN      ] gpu_skewed_and_long_rows_fp32
+[       OK ] gpu_skewed_and_long_rows_fp32
+[ RUN      ] gpu_matrix_market_fp32
+[       OK ] gpu_matrix_market_fp32
+[ RUN      ] gpu_zero_nnz_fp32
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp32
+[ RUN      ] gpu_nondefault_stream_fp32
+[       OK ] gpu_nondefault_stream_fp32
+[ RUN      ] gpu_long_and_empty_fp32
+[       OK ] gpu_long_and_empty_fp32
+[ RUN      ] gpu_bcsstk14_fp32
+[       OK ] gpu_bcsstk14_fp32
+[ RUN      ] gpu_known_product_fp64
+[       OK ] gpu_known_product_fp64
+[ RUN      ] gpu_empty_rows_fp64
+[       OK ] gpu_empty_rows_fp64
+[ RUN      ] gpu_irregular_rows_fp64
+[       OK ] gpu_irregular_rows_fp64
+[ RUN      ] gpu_rectangular_fp64
+[       OK ] gpu_rectangular_fp64
+[ RUN      ] gpu_random_fp64
+[       OK ] gpu_random_fp64
+[ RUN      ] gpu_poisson_fp64
+[       OK ] gpu_poisson_fp64
+[ RUN      ] gpu_skewed_and_long_rows_fp64
+[       OK ] gpu_skewed_and_long_rows_fp64
+[ RUN      ] gpu_matrix_market_fp64
+[       OK ] gpu_matrix_market_fp64
+[ RUN      ] gpu_zero_nnz_fp64
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp64
+[ RUN      ] gpu_nondefault_stream_fp64
+[       OK ] gpu_nondefault_stream_fp64
+[ RUN      ] gpu_long_and_empty_fp64
+[       OK ] gpu_long_and_empty_fp64
+[ RUN      ] gpu_bcsstk14_fp64
+[       OK ] gpu_bcsstk14_fp64
+GPU tests: 198 checks, 0 failures
+$HOME/ssb-clean-ff3e393/out/h100_865929/sanitizer_spmv/custom_racecheck.log: hazards=0 errors=0 warnings=0 exitcode=0 cusparse=False custom=False
+wrote $HOME/ssb-clean-ff3e393/out/h100_865929/sanitizer_spmv/racecheck_summary.json
+Wrote sanitizer logs under $HOME/ssb-clean-ff3e393/out/h100_865929/sanitizer_spmv
+========= COMPUTE-SANITIZER
+CUDA device: NVIDIA H100 NVL
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix poisson2d_n32 precision=fp64 nrows=1024 ncols=1024 nnz=4992 mean_nnz_per_row=4.875 max_nnz_per_row=5
+cpu_reference               fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.0101115 resident_wall_median_ms=0.0101115 per_call_wall_median_ms=0.0101115 oneshot_wall_median_ms=0.0101115
+cpu_serial_compute          fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.004633 resident_wall_median_ms=0.004633 per_call_wall_median_ms=0.004633 oneshot_wall_median_ms=0.004633
+cpu_openmp_compute          fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.004697 resident_wall_median_ms=0.004697 per_call_wall_median_ms=0.004697 oneshot_wall_median_ms=0.004697
+cuda_thread_per_row         fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.095248 resident_wall_median_ms=0.124503 per_call_wall_median_ms=0.143996 oneshot_wall_median_ms=0.240402
+cuda_warp_per_row           fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.072272 resident_wall_median_ms=0.100472 per_call_wall_median_ms=0.123011 oneshot_wall_median_ms=0.204622
+cuda_short_rows             fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.079936 resident_wall_median_ms=0.104584 per_call_wall_median_ms=0.120228 oneshot_wall_median_ms=0.222361
+cuda_adaptive:cuda_short_rowsfp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.07488 resident_wall_median_ms=0.108439 per_call_wall_median_ms=0.121996 oneshot_wall_median_ms=0.221448
+cuda_generated_lpr8         fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.069824 resident_wall_median_ms=0.104837 per_call_wall_median_ms=0.122428 oneshot_wall_median_ms=0.216527
+cuda_generated_lpr16        fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.068544 resident_wall_median_ms=0.0979855 per_call_wall_median_ms=0.12137 oneshot_wall_median_ms=0.216845
+cusparse                    fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.217328 resident_wall_median_ms=0.276643 per_call_wall_median_ms=0.308159 oneshot_wall_median_ms=1.83955
+Wrote $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_smoke.csv and $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_smoke.csv.meta.json
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+CUDA device: NVIDIA H100 NVL
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix skewed_64x64_h4_s20261221 precision=fp64 nrows=64 ncols=64 nnz=368 mean_nnz_per_row=5.75 max_nnz_per_row=32
+cpu_reference               fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.000846 resident_wall_median_ms=0.000846 per_call_wall_median_ms=0.000846 oneshot_wall_median_ms=0.000846
+cpu_serial_compute          fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=4.44089e-16 kernel_event_median_ms=0.0004045 resident_wall_median_ms=0.0004045 per_call_wall_median_ms=0.0004045 oneshot_wall_median_ms=0.0004045
+cpu_openmp_compute          fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=4.44089e-16 kernel_event_median_ms=0.001955 resident_wall_median_ms=0.001955 per_call_wall_median_ms=0.001955 oneshot_wall_median_ms=0.001955
+cuda_thread_per_row         fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.204528 resident_wall_median_ms=0.232897 per_call_wall_median_ms=0.259139 oneshot_wall_median_ms=0.334429
+cuda_warp_per_row           fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.068512 resident_wall_median_ms=0.103774 per_call_wall_median_ms=0.118291 oneshot_wall_median_ms=0.190094
+cuda_short_rows             fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.085984 resident_wall_median_ms=0.115529 per_call_wall_median_ms=0.141182 oneshot_wall_median_ms=0.205224
+cuda_adaptive:cuda_thread_per_rowfp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.202864 resident_wall_median_ms=0.232853 per_call_wall_median_ms=0.25449 oneshot_wall_median_ms=0.325393
+cuda_generated_lpr8         fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.08192 resident_wall_median_ms=0.11045 per_call_wall_median_ms=0.133651 oneshot_wall_median_ms=0.20274
+cuda_generated_lpr16        fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.070384 resident_wall_median_ms=0.099188 per_call_wall_median_ms=0.121105 oneshot_wall_median_ms=0.190014
+cusparse                    fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.202832 resident_wall_median_ms=0.277405 per_call_wall_median_ms=0.29636 oneshot_wall_median_ms=1.75623
+Wrote $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_skewed.csv and $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_skewed.csv.meta.json
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+CUDA device: NVIDIA H100 NVL
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix longrows_32x64_nnz32_s20261221 precision=fp64 nrows=32 ncols=64 nnz=1024 mean_nnz_per_row=32 max_nnz_per_row=32
+cpu_reference               fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.0018815 resident_wall_median_ms=0.0018815 per_call_wall_median_ms=0.0018815 oneshot_wall_median_ms=0.0018815
+cpu_serial_compute          fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=1.77636e-15 kernel_event_median_ms=0.001019 resident_wall_median_ms=0.001019 per_call_wall_median_ms=0.001019 oneshot_wall_median_ms=0.001019
+cpu_openmp_compute          fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=1.77636e-15 kernel_event_median_ms=0.002431 resident_wall_median_ms=0.002431 per_call_wall_median_ms=0.002431 oneshot_wall_median_ms=0.002431
+cuda_thread_per_row         fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=1.33227e-15 kernel_event_median_ms=0.189648 resident_wall_median_ms=0.218801 per_call_wall_median_ms=0.23798 oneshot_wall_median_ms=0.313342
+cuda_warp_per_row           fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.068336 resident_wall_median_ms=0.101815 per_call_wall_median_ms=0.117781 oneshot_wall_median_ms=0.189414
+cuda_short_rows             fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.09 resident_wall_median_ms=0.118623 per_call_wall_median_ms=0.13792 oneshot_wall_median_ms=0.213278
+cuda_adaptive:cuda_warp_per_rowfp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.068528 resident_wall_median_ms=0.101548 per_call_wall_median_ms=0.120664 oneshot_wall_median_ms=0.193313
+cuda_generated_lpr8         fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.088272 resident_wall_median_ms=0.112764 per_call_wall_median_ms=0.129564 oneshot_wall_median_ms=0.204962
+cuda_generated_lpr16        fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.070864 resident_wall_median_ms=0.10437 per_call_wall_median_ms=0.120527 oneshot_wall_median_ms=0.193382
+cusparse                    fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.188208 resident_wall_median_ms=0.260093 per_call_wall_median_ms=0.28369 oneshot_wall_median_ms=1.75338
+Wrote $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_longrows.csv and $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_longrows.csv.meta.json
+========= ERROR SUMMARY: 0 errors
+CUDA device: NVIDIA H100 NVL
+Backend group: all
+[ RUN      ] gpu_spmm_and_dsl_fp32_all
+[       OK ] gpu_spmm_and_dsl_fp32_all
+[ RUN      ] gpu_spmm_and_dsl_fp64_all
+[       OK ] gpu_spmm_and_dsl_fp64_all
+GPU SpMM/DSL tests: 956 checks, 0 failures
+custom_memcheck_exit=0
+custom_racecheck_exit=0
+cusparse_memcheck_exit=0
+cusparse_racecheck_exit=0
+custom_memcheck_exit=0
+custom_racecheck_exit=0
+cusparse_memcheck_exit=0
+cusparse_racecheck_exit=0
+Wrote sanitizer logs under $HOME/ssb-clean-ff3e393/out/h100_865929/sanitizer_spmm
+Wrote $HOME/ssb-clean-ff3e393/out/h100_865929
+Wed Dec 23 02:09:21 EST 2026
+FINAL_EXIT=0 BENCH_EXIT=0

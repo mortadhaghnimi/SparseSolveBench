@@ -1,8 +1,34 @@
 # Compiler optimization and profiling study
 
-This study separates nvcc/ptxas flags from SpMV schedule choices. No compiler
-flag timings were collected on the documentation workstation: `nvcc` was not
-on `PATH`.
+This study separates nvcc/ptxas flags from SpMV schedule choices.
+
+## Measured results
+
+Commit `ff3e393`, CUDA 12.9, FP64 CSR SpMV probe on Poisson n=32 (1024 rows),
+5 warm-ups and 20 repeats. Each cell is the CUDA-event median in ms, then the
+register count from ptxas.
+
+| Case | Quadro RTX 8000 | H100 NVL | Tesla V100S |
+| --- | ---: | ---: | ---: |
+| `host_nvcc_O3` | 0.00614 / 64 | 0.00592 / 32 | 0.00614 / 32 |
+| `host_nvcc_O2` | 0.00618 / 64 | 0.00589 / 32 | 0.00611 / 32 |
+| `host_nvcc_O0` | 0.00608 / 64 | 0.00595 / 32 | 0.00611 / 32 |
+| `host_xcompiler_O2` | 0.00608 / 64 | 0.00595 / 32 | 0.00614 / 32 |
+| `device_ptxas_O3` | 0.00608 / 64 | 0.00630 / 32 | 0.00614 / 32 |
+| `device_ptxas_O0` | 0.01171 / 28 | 0.01002 / 29 | 0.01123 / 27 |
+| `device_maxrregcount_32` | 0.00614 / 32 | 0.00595 / 32 | 0.00614 / 32 |
+
+- Only `-Xptxas=-O0` clearly changes kernel time. It is 1.6 to 1.9 times slower
+  with fewer registers.
+- Host-side `-O` levels do not change the device kernel. The remaining
+  differences are within a few percent on a 6 microsecond launch.
+- On RTX 8000, `--maxrregcount=32` halves the register count without a
+  measurable change for this kernel.
+- No case spilled registers.
+
+The input is small, so these times are mostly launch overhead. They show which
+flags reach the device compiler, not how flags affect a large SpMV. Raw logs and
+exact commands are in `results/clipper_ff3e393/<gpu>/compiler_opt/`.
 
 Official references:
 
@@ -73,7 +99,9 @@ separate from kernel collection.
 `scripts/profile_nsight.sh` targets the SpMV benchmark by default. Pass
 `--benchmark spmm` to profile `spmm_benchmark`. `--mode metrics` writes
 `ncu_query_metrics.txt` and does not launch a kernel. `--mode ncu` writes
-`ncu_<impl>.ncu-rep` and `profile_smoke.csv`. `--mode nsys` writes
+`ncu_<impl>.ncu-rep`, a raw-page `ncu_<impl>.csv` in base units, and
+`profile_smoke.csv`; the example below produces
+`ncu_cuda_warp_per_row.ncu-rep`. `--mode nsys` writes
 `nsys_<impl>.nsys-rep` and `profile_smoke.csv`. `--mode check` writes
 `environment.txt`.
 
@@ -83,8 +111,6 @@ bash scripts/profile_nsight.sh --mode metrics \
 python scripts/query_ncu_metrics.py --output "$SCRATCH/ncu_metrics.json"
 bash scripts/profile_nsight.sh --mode ncu --build-dir "$SCRATCH/build-h100" \
   --poisson 32 --impl cuda_warp_per_row --output-dir "$SCRATCH/ncu_spmv"
-ncu --import "$SCRATCH/ncu_spmv/ncu_cuda_warp_per_row.ncu-rep" --csv --page raw \
-  --print-metric-name name > "$SCRATCH/ncu_spmv/ncu_cuda_warp_per_row.csv"
 python scripts/summarize_ncu.py \
   --csv "$SCRATCH/ncu_spmv/ncu_cuda_warp_per_row.csv" \
   --output "$SCRATCH/ncu_spmv/ncu_summary.json"
@@ -96,21 +122,24 @@ SpMM profiling uses the same script:
 bash scripts/profile_nsight.sh --benchmark spmm --mode ncu \
   --build-dir "$SCRATCH/build-h100" --poisson 32 --width 32 --impl cuda_warp \
   --output-dir "$SCRATCH/ncu_spmm"
-ncu --import "$SCRATCH/ncu_spmm/ncu_cuda_warp.ncu-rep" --csv --page raw \
-  --print-metric-name name > "$SCRATCH/ncu_spmm/ncu_cuda_warp.csv"
 ```
 
-The summarizer accepts the default ncu details CSV (`Metric Name` /
-`Metric Value`) and the raw-page wide CSV with a units row. Default ncu CSV
-prints metric labels unless `--print-metric-name name` is set. Missing metrics
-stay null. Higher occupancy is not assumed to imply higher performance.
+### Metric names
 
-Raw profiler reports should stay outside the Git worktree. No Nsight report
-was collected on the documentation workstation.
+`ncu --query-metrics` lists base names such as `dram__bytes`, but
+`ncu --metrics` needs a full name such as `dram__bytes.sum`, and `launch__*`
+attributes are listed in a separate collection. `query_ncu_metrics.py` runs the
+base, suffix and launch queries and gives each metric one status: `available`,
+`unsupported_suffix`, `unavailable`, or `unverified` when a query failed. The
+earlier version searched for full names in the base listing and reported every
+metric as missing. With Nsight Compute 2025.2.1, all 18 metrics in
+`scripts/ncu_metrics.py` are available on GH100, TU102 and GV100.
 
-## Status
+`summarize_ncu.py` reads the default details CSV and the raw page. It keeps a
+metric that was not collected as null, never zero, and reports the unit of every
+column. The raw page scales values (`Mbyte`, `Gbyte`, `us`, `ms`) unless it is
+exported with `--print-units base`. `--print-metric-name` is only valid for the
+details page. Higher occupancy is not assumed to imply higher performance.
 
-- Local `nvcc`: not found
-- Local Nsight Compute: not found
-- Compiler-flag measurements: not collected
-- Nsight measurements: not collected
+`.ncu-rep` files should stay outside the Git worktree. SpMM counters collected
+with this workflow are in [spmm.md](spmm.md).

@@ -1,0 +1,9 @@
+cusparse kernel_event median_ms=0.019744
+cusparse resident_wall median_ms=0.0198851
+cusparse per_call_wall median_ms=0.173416
+cusparse oneshot_wall median_ms=0.342006
+kernel_event_action=resident cuSPARSE SpMM
+resident_wall_action=resident cuSPARSE SpMM plus device synchronization
+per_call_wall_action=H2D(B) + cuSPARSE SpMM + D2H(C)
+oneshot_wall_action=allocation, upload, cuSPARSE setup, and SpMM
+Wrote $HOME/ssb-clean-ff3e393/out/v100s_865930/spmm.csv and $HOME/ssb-clean-ff3e393/out/v100s_865930/spmm.csv.865930-cusparse.meta.json

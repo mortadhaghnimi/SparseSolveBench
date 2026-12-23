@@ -15,6 +15,7 @@ import argparse
 import csv
 import io
 import json
+import sys
 from pathlib import Path
 
 from ncu_metrics import CANDIDATES
@@ -46,13 +47,13 @@ def strip_preamble(text: str) -> str:
     return "\n".join(lines[start:]) + ("\n" if lines[start:] else "")
 
 
-def read_rows(path: Path) -> tuple[str, list[str], list[dict[str, str]], dict[str, str]]:
+def read_rows(path: Path) -> tuple[str, list[str], list[dict[str, str]], dict[str, str], int]:
     raw = path.read_text(encoding="utf-8-sig")
     body = strip_preamble(raw)
     reader = csv.reader(io.StringIO(body))
     records = [row for row in reader if any(cell.strip() for cell in row)]
     if not records:
-        return "empty", [], [], {}
+        return "empty", [], [], {}, 0
     header = [cell.strip() for cell in records[0]]
     data_records = records[1:]
     units: dict[str, str] = {}
@@ -65,6 +66,7 @@ def read_rows(path: Path) -> tuple[str, list[str], list[dict[str, str]], dict[st
             units = {name: unit for name, unit in zip(header, cells) if unit}
             data_records = data_records[1:]
     rows = []
+    short_rows = sum(len(record) < len(header) for record in data_records)
     for record in data_records:
         padded = record + [""] * (len(header) - len(record))
         rows.append({header[i]: padded[i] for i in range(len(header))})
@@ -74,8 +76,8 @@ def read_rows(path: Path) -> tuple[str, list[str], list[dict[str, str]], dict[st
             unit = row.get("Metric Unit", "").strip()
             if name and unit:
                 units[name] = unit
-        return "ncu_long", header, rows, units
-    return "ncu_raw_or_wide", header, rows, units
+        return "ncu_long", header, rows, units, short_rows
+    return "ncu_raw_or_wide", header, rows, units, short_rows
 
 
 def summarize_long(rows: list[dict[str, str]]) -> list[dict[str, str | None]]:
@@ -124,7 +126,7 @@ def main() -> int:
     parser.add_argument("--csv", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    fmt, header, rows, units = read_rows(args.csv)
+    fmt, header, rows, units, short_rows = read_rows(args.csv)
     present = present_metrics(fmt, header, rows)
     summary = {
         "source": str(args.csv),
@@ -133,11 +135,16 @@ def main() -> int:
         "units": {name: units[name] for name in present if name in units},
         "columns_missing": [name for name in WANTED if name not in present],
         "rows": summarize_long(rows) if fmt == "ncu_long" else summarize_wide(header, rows),
+        "complete": bool(rows) and short_rows == 0 and "Kernel Name" in header,
+        "truncated_rows": short_rows,
         "note": "Missing metrics stay null. Occupancy is not treated as a performance proxy.",
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {args.output} format={fmt}")
+    if not summary["complete"]:
+        print(f"incomplete export: {len(rows)} kernel rows, {short_rows} truncated", file=sys.stderr)
+        return 1
     return 0
 
 

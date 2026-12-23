@@ -1,0 +1,9 @@
+cuda_thread kernel_event median_ms=0.062464
+cuda_thread resident_wall median_ms=0.0628948
+cuda_thread per_call_wall median_ms=0.222583
+cuda_thread oneshot_wall median_ms=0.307076
+kernel_event_action=resident custom SpMM kernel
+resident_wall_action=resident custom SpMM kernel plus device synchronization
+per_call_wall_action=H2D(B) + custom SpMM + D2H(C)
+oneshot_wall_action=allocation, upload, and custom SpMM
+Wrote $HOME/ssb-clean-ff3e393/out/v100s_865930/spmm.csv and $HOME/ssb-clean-ff3e393/out/v100s_865930/spmm.csv.865930-thread.meta.json

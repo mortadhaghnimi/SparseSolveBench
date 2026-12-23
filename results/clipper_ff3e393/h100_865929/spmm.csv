@@ -1,0 +1,13 @@
+implementation,precision,matrix,nrows,ncols,nnz,width,layout,seed,warmup,repeats,timing_scope,median_ms,min_ms,max_ms,stddev_ms,correctness_passed,git_commit,git_worktree,gpu,run_id
+cuda_thread,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,kernel_event,0.050368,0.049216,0.052224,0.00120168,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-thread
+cuda_thread,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,resident_wall,0.0535401,0.053099,0.05464,0.000576192,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-thread
+cuda_thread,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,per_call_wall,0.215233,0.20767,0.21912,0.00511569,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-thread
+cuda_thread,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,oneshot_wall,0.326595,0.319584,0.334869,0.00543485,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-thread
+cuda_warp,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,kernel_event,0.01824,0.017568,0.019808,0.000846459,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-warp
+cuda_warp,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,resident_wall,0.022162,0.021729,0.022436,0.000293238,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-warp
+cuda_warp,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,per_call_wall,0.18047,0.167729,0.182309,0.00613431,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-warp
+cuda_warp,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,oneshot_wall,0.288593,0.284718,0.310322,0.0102645,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-warp
+cusparse,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,kernel_event,0.018976,0.018368,0.019264,0.000339109,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-cusparse
+cusparse,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,resident_wall,0.022608,0.022397,0.023133,0.000284798,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-cusparse
+cusparse,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,per_call_wall,0.184295,0.179644,0.186137,0.00253338,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-cusparse
+cusparse,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,oneshot_wall,1.63289,1.61959,1.64543,0.0107791,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,NVIDIA H100 NVL,865929-cusparse

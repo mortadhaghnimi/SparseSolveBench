@@ -1,0 +1,212 @@
+{
+  "suite": "suitesparse",
+  "gpu_label": "h100",
+  "split": "all",
+  "timestamp_utc": "20261223T073445Z",
+  "git_commit": "9f5c36e0ac50a51fda88bf8e463ad144e44da9cd",
+  "git_worktree": "clean",
+  "warmup": 10,
+  "repeats": 50,
+  "precision": "both",
+  "impl": "all",
+  "cpu_threads": 8,
+  "timing_scopes": [
+    "kernel_event",
+    "resident_wall",
+    "per_call_wall",
+    "oneshot_wall"
+  ],
+  "independent_runs": 3,
+  "cases": [
+    {
+      "run_id": "h100_run1_20261223T073445Z",
+      "id": "poisson512",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/poisson512.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/poisson512.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run1_20261223T073445Z",
+      "id": "cant",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/cant.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/cant.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run1_20261223T073445Z",
+      "id": "mac_econ_fwd500",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/mac_econ_fwd500.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/mac_econ_fwd500.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run1_20261223T073445Z",
+      "id": "pdb1HYS",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/pdb1HYS.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/pdb1HYS.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run1_20261223T073445Z",
+      "id": "cop20k_A",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/cop20k_A.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/cop20k_A.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run1_20261223T073445Z",
+      "id": "webbase-1M",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/webbase-1M.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/webbase-1M.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run1_20261223T073445Z",
+      "id": "mc2depi",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/mc2depi.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/mc2depi.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run1_20261223T073445Z",
+      "id": "scircuit",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/scircuit.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/scircuit.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run1_20261223T073445Z",
+      "id": "lp_osa_60",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/lp_osa_60.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run1_20261223T073445Z/lp_osa_60.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run2_20261223T073631Z",
+      "id": "poisson512",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/poisson512.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/poisson512.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run2_20261223T073631Z",
+      "id": "cant",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/cant.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/cant.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run2_20261223T073631Z",
+      "id": "mac_econ_fwd500",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/mac_econ_fwd500.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/mac_econ_fwd500.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run2_20261223T073631Z",
+      "id": "pdb1HYS",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/pdb1HYS.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/pdb1HYS.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run2_20261223T073631Z",
+      "id": "cop20k_A",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/cop20k_A.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/cop20k_A.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run2_20261223T073631Z",
+      "id": "webbase-1M",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/webbase-1M.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/webbase-1M.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run2_20261223T073631Z",
+      "id": "mc2depi",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/mc2depi.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/mc2depi.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run2_20261223T073631Z",
+      "id": "scircuit",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/scircuit.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/scircuit.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run2_20261223T073631Z",
+      "id": "lp_osa_60",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/lp_osa_60.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run2_20261223T073631Z/lp_osa_60.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run3_20261223T073813Z",
+      "id": "poisson512",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/poisson512.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/poisson512.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run3_20261223T073813Z",
+      "id": "cant",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/cant.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/cant.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run3_20261223T073813Z",
+      "id": "mac_econ_fwd500",
+      "suite_role": "tuning",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/mac_econ_fwd500.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/mac_econ_fwd500.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run3_20261223T073813Z",
+      "id": "pdb1HYS",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/pdb1HYS.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/pdb1HYS.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run3_20261223T073813Z",
+      "id": "cop20k_A",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/cop20k_A.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/cop20k_A.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run3_20261223T073813Z",
+      "id": "webbase-1M",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/webbase-1M.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/webbase-1M.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run3_20261223T073813Z",
+      "id": "mc2depi",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/mc2depi.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/mc2depi.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run3_20261223T073813Z",
+      "id": "scircuit",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/scircuit.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/scircuit.csv.meta.json"
+    },
+    {
+      "run_id": "h100_run3_20261223T073813Z",
+      "id": "lp_osa_60",
+      "suite_role": "heldout",
+      "csv": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/lp_osa_60.csv",
+      "sidecar": "$HOME/ssb-eval/out/h100/spmv/h100_run3_20261223T073813Z/lp_osa_60.csv.meta.json"
+    }
+  ],
+  "skipped": []
+}

@@ -7,3 +7,6 @@
 *.py text eol=lf
 cpp/cuda/src/generated_spmv.cuh text eol=lf
 cpp/cuda/src/dsl_generated_spmv.cuh text eol=lf
+# Archived tool output is kept byte for byte so that recorded hashes stay valid.
+results/clipper_ff3e393/** -text -whitespace
+results/suitesparse/** -text -whitespace

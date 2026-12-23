@@ -1,0 +1,6 @@
+tests_exit=0
+sanitizer_exit=0
+spmv_exit=0
+spmm_exit=0
+ptxas_exit=0
+ncu_exit=0

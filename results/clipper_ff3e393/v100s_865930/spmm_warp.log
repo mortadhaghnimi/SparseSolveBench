@@ -1,0 +1,9 @@
+cuda_warp kernel_event median_ms=0.0232
+cuda_warp resident_wall median_ms=0.0237846
+cuda_warp per_call_wall median_ms=0.186692
+cuda_warp oneshot_wall median_ms=0.259795
+kernel_event_action=resident custom SpMM kernel
+resident_wall_action=resident custom SpMM kernel plus device synchronization
+per_call_wall_action=H2D(B) + custom SpMM + D2H(C)
+oneshot_wall_action=allocation, upload, and custom SpMM
+Wrote $HOME/ssb-clean-ff3e393/out/v100s_865930/spmm.csv and $HOME/ssb-clean-ff3e393/out/v100s_865930/spmm.csv.865930-warp.meta.json

@@ -1,0 +1,9 @@
+[ RUN      ] cpu_spmm_matches_spmv_fp32
+[       OK ] cpu_spmm_matches_spmv_fp32
+[ RUN      ] cpu_spmm_matches_spmv_fp64
+[       OK ] cpu_spmm_matches_spmv_fp64
+[ RUN      ] cpu_spmm_edges_fp32
+[       OK ] cpu_spmm_edges_fp32
+[ RUN      ] cpu_spmm_edges_fp64
+[       OK ] cpu_spmm_edges_fp64
+CPU SpMM tests: 124 checks, 0 failures

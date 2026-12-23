@@ -1,0 +1,17 @@
+CUDA device: Quadro RTX 8000
+Backend group: all
+[ RUN      ] gpu_spmm_and_dsl_fp32_all
+[       OK ] gpu_spmm_and_dsl_fp32_all
+[ RUN      ] gpu_spmm_and_dsl_fp64_all
+[       OK ] gpu_spmm_and_dsl_fp64_all
+GPU SpMM/DSL tests: 1356 checks, 0 failures
+custom_memcheck_exit=0
+custom_racecheck_exit=0
+cusparse_memcheck_exit=0
+cusparse_racecheck_exit=1
+custom_memcheck_exit=0
+custom_racecheck_exit=0
+cusparse_memcheck_exit=0
+cusparse_racecheck_exit=1
+cuSPARSE sanitizer reported findings. Logs are retained and are not treated as a pass or as false positives.
+Wrote sanitizer logs under $HOME/ssb-eval/out/rtx8000/sanitizer_spmm

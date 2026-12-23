@@ -1,0 +1,16 @@
+CUDA device: Tesla V100S-PCIE-32GB
+Backend group: all
+[ RUN      ] gpu_spmm_and_dsl_fp32_all
+[       OK ] gpu_spmm_and_dsl_fp32_all
+[ RUN      ] gpu_spmm_and_dsl_fp64_all
+[       OK ] gpu_spmm_and_dsl_fp64_all
+GPU SpMM/DSL tests: 956 checks, 0 failures
+custom_memcheck_exit=0
+custom_racecheck_exit=0
+cusparse_memcheck_exit=0
+cusparse_racecheck_exit=1
+custom_memcheck_exit=0
+custom_racecheck_exit=0
+cusparse_memcheck_exit=0
+cusparse_racecheck_exit=1
+Wrote sanitizer logs under $HOME/ssb-clean-ff3e393/out/v100s_865930/sanitizer_spmm

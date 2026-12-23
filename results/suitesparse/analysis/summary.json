@@ -1,0 +1,1317 @@
+{
+  "measured_commits": [
+    "9f5c36e0ac50a51fda88bf8e463ad144e44da9cd (clean)"
+  ],
+  "rows_failing_correctness": 0,
+  "tile_selection": [
+    {
+      "gpu": "h100",
+      "precision": "fp32",
+      "width": 8,
+      "implementation": "cuda_tiled4"
+    },
+    {
+      "gpu": "h100",
+      "precision": "fp32",
+      "width": 32,
+      "implementation": "cuda_tiled4"
+    },
+    {
+      "gpu": "h100",
+      "precision": "fp32",
+      "width": 128,
+      "implementation": "cuda_tiled4"
+    },
+    {
+      "gpu": "h100",
+      "precision": "fp64",
+      "width": 8,
+      "implementation": "cuda_tiled1"
+    },
+    {
+      "gpu": "h100",
+      "precision": "fp64",
+      "width": 32,
+      "implementation": "cuda_tiled1"
+    },
+    {
+      "gpu": "h100",
+      "precision": "fp64",
+      "width": 128,
+      "implementation": "cuda_tiled4"
+    },
+    {
+      "gpu": "rtx8000",
+      "precision": "fp32",
+      "width": 8,
+      "implementation": "cuda_tiled1"
+    },
+    {
+      "gpu": "rtx8000",
+      "precision": "fp32",
+      "width": 32,
+      "implementation": "cuda_tiled4"
+    },
+    {
+      "gpu": "rtx8000",
+      "precision": "fp32",
+      "width": 128,
+      "implementation": "cuda_tiled4"
+    },
+    {
+      "gpu": "rtx8000",
+      "precision": "fp64",
+      "width": 8,
+      "implementation": "cuda_tiled1"
+    },
+    {
+      "gpu": "rtx8000",
+      "precision": "fp64",
+      "width": 32,
+      "implementation": "cuda_tiled1"
+    },
+    {
+      "gpu": "rtx8000",
+      "precision": "fp64",
+      "width": 128,
+      "implementation": "cuda_tiled1"
+    },
+    {
+      "gpu": "v100s",
+      "precision": "fp32",
+      "width": 8,
+      "implementation": "cuda_tiled1"
+    },
+    {
+      "gpu": "v100s",
+      "precision": "fp32",
+      "width": 32,
+      "implementation": "cuda_tiled4"
+    },
+    {
+      "gpu": "v100s",
+      "precision": "fp32",
+      "width": 128,
+      "implementation": "cuda_tiled4"
+    },
+    {
+      "gpu": "v100s",
+      "precision": "fp64",
+      "width": 8,
+      "implementation": "cuda_tiled1"
+    },
+    {
+      "gpu": "v100s",
+      "precision": "fp64",
+      "width": 32,
+      "implementation": "cuda_tiled1"
+    },
+    {
+      "gpu": "v100s",
+      "precision": "fp64",
+      "width": 128,
+      "implementation": "cuda_tiled1"
+    }
+  ],
+  "tile_selection_rule": "lowest geometric mean kernel_event time over tuning matrices",
+  "groups": [
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 8,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 1.1765,
+      "geomean_kernel_other_custom_over_chosen": 1.0397,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 32,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 1.4565,
+      "geomean_kernel_other_custom_over_chosen": 4.5987,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 128,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 2.1033,
+      "geomean_kernel_other_custom_over_chosen": 9.5266,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "pdb1HYS",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "pdb1HYS",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "pdb1HYS",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "pdb1HYS",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 8,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 0.9141,
+      "geomean_kernel_other_custom_over_chosen": 1.5574,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 32,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 1.2707,
+      "geomean_kernel_other_custom_over_chosen": 4.8111,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 128,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 1.8108,
+      "geomean_kernel_other_custom_over_chosen": 6.6474,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "pdb1HYS",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "pdb1HYS",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "pdb1HYS",
+        "scircuit"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 8,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.222,
+      "geomean_kernel_other_custom_over_chosen": 1.8904,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 32,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.3804,
+      "geomean_kernel_other_custom_over_chosen": 8.282,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 128,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.9392,
+      "geomean_kernel_other_custom_over_chosen": 13.9879,
+      "cusparse_wins_kernel": [
+        "cant"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "cant"
+      ],
+      "cusparse_wins_resident": [
+        "cant"
+      ],
+      "cusparse_wins_per_call": [
+        "cant",
+        "mac_econ_fwd500"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 8,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.2795,
+      "geomean_kernel_other_custom_over_chosen": 2.2805,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 32,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.5675,
+      "geomean_kernel_other_custom_over_chosen": 7.0874,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "h100",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 128,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.9394,
+      "geomean_kernel_other_custom_over_chosen": 8.3333,
+      "cusparse_wins_kernel": [
+        "cant"
+      ],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [
+        "cant"
+      ],
+      "cusparse_wins_per_call": [
+        "cant"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 8,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 0.5065,
+      "geomean_kernel_other_custom_over_chosen": 2.6377,
+      "cusparse_wins_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 32,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 0.9377,
+      "geomean_kernel_other_custom_over_chosen": 6.3696,
+      "cusparse_wins_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 128,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 1.0118,
+      "geomean_kernel_other_custom_over_chosen": 9.5067,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "pdb1HYS"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "pdb1HYS"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "pdb1HYS",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 8,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 0.4412,
+      "geomean_kernel_other_custom_over_chosen": 3.7753,
+      "cusparse_wins_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 32,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 0.7903,
+      "geomean_kernel_other_custom_over_chosen": 9.5507,
+      "cusparse_wins_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 128,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 0.8205,
+      "geomean_kernel_other_custom_over_chosen": 13.0724,
+      "cusparse_wins_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 8,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.302,
+      "geomean_kernel_other_custom_over_chosen": 3.2806,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 32,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.5484,
+      "geomean_kernel_other_custom_over_chosen": 9.7594,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 128,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.6836,
+      "geomean_kernel_other_custom_over_chosen": 11.0431,
+      "cusparse_wins_kernel": [
+        "cant"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "cant"
+      ],
+      "cusparse_wins_resident": [
+        "cant"
+      ],
+      "cusparse_wins_per_call": [
+        "cant",
+        "mac_econ_fwd500"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 8,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.2002,
+      "geomean_kernel_other_custom_over_chosen": 6.7205,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 32,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.459,
+      "geomean_kernel_other_custom_over_chosen": 13.0689,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "rtx8000",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 128,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.5562,
+      "geomean_kernel_other_custom_over_chosen": 13.6783,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 8,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 0.5984,
+      "geomean_kernel_other_custom_over_chosen": 2.1068,
+      "cusparse_wins_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "pdb1HYS"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 32,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 1.2686,
+      "geomean_kernel_other_custom_over_chosen": 5.1686,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60",
+        "webbase-1M"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 128,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 1.3604,
+      "geomean_kernel_other_custom_over_chosen": 11.1499,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60",
+        "webbase-1M"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 8,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 0.9207,
+      "geomean_kernel_other_custom_over_chosen": 1.934,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "pdb1HYS"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60",
+        "webbase-1M"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 32,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 1.1238,
+      "geomean_kernel_other_custom_over_chosen": 5.8143,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "pdb1HYS"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60",
+        "webbase-1M"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 128,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 1.0601,
+      "geomean_kernel_other_custom_over_chosen": 10.3694,
+      "cusparse_wins_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "pdb1HYS",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 8,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.2577,
+      "geomean_kernel_other_custom_over_chosen": 2.9383,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 32,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.4745,
+      "geomean_kernel_other_custom_over_chosen": 7.4699,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 128,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.734,
+      "geomean_kernel_other_custom_over_chosen": 10.7572,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [
+        "cant",
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 8,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.3829,
+      "geomean_kernel_other_custom_over_chosen": 2.5452,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 32,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.6269,
+      "geomean_kernel_other_custom_over_chosen": 5.5797,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [
+        "cant",
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmm",
+      "gpu": "v100s",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 128,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.6647,
+      "geomean_kernel_other_custom_over_chosen": 7.0069,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [
+        "cant",
+        "poisson512"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmv",
+      "gpu": "h100",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 1,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 2.2082,
+      "geomean_kernel_other_custom_over_chosen": 0.5906,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmv",
+      "gpu": "h100",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 1,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 2.8978,
+      "geomean_kernel_other_custom_over_chosen": 0.5012,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmv",
+      "gpu": "h100",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 1,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.7547,
+      "geomean_kernel_other_custom_over_chosen": 0.7556,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [
+        "poisson512"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmv",
+      "gpu": "h100",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 1,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 0.7758,
+      "geomean_kernel_other_custom_over_chosen": 0.7767,
+      "cusparse_wins_kernel": [],
+      "cusparse_beats_every_custom_kernel": [],
+      "cusparse_wins_resident": [],
+      "cusparse_wins_per_call": [
+        "mac_econ_fwd500"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmv",
+      "gpu": "rtx8000",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 1,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 2.2995,
+      "geomean_kernel_other_custom_over_chosen": 0.7046,
+      "cusparse_wins_kernel": [
+        "cop20k_A",
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "cop20k_A",
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "cop20k_A",
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmv",
+      "gpu": "rtx8000",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 1,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 2.1313,
+      "geomean_kernel_other_custom_over_chosen": 0.6844,
+      "cusparse_wins_kernel": [
+        "cop20k_A",
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "cop20k_A",
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "cop20k_A",
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60"
+      ]
+    },
+    {
+      "operation": "spmv",
+      "gpu": "rtx8000",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 1,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 1.1541,
+      "geomean_kernel_other_custom_over_chosen": 0.8461,
+      "cusparse_wins_kernel": [
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "mac_econ_fwd500"
+      ],
+      "cusparse_wins_resident": [
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_per_call": [
+        "cant",
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmv",
+      "gpu": "rtx8000",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 1,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 1.1772,
+      "geomean_kernel_other_custom_over_chosen": 0.8403,
+      "cusparse_wins_kernel": [
+        "cant",
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "cant",
+        "mac_econ_fwd500"
+      ],
+      "cusparse_wins_resident": [
+        "cant",
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_per_call": [
+        "cant",
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmv",
+      "gpu": "v100s",
+      "suite_role": "heldout",
+      "precision": "fp32",
+      "width": 1,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 2.6773,
+      "geomean_kernel_other_custom_over_chosen": 0.5812,
+      "cusparse_wins_kernel": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60",
+        "webbase-1M"
+      ]
+    },
+    {
+      "operation": "spmv",
+      "gpu": "v100s",
+      "suite_role": "heldout",
+      "precision": "fp64",
+      "width": 1,
+      "cases": 6,
+      "geomean_kernel_chosen_over_cusparse": 3.1103,
+      "geomean_kernel_other_custom_over_chosen": 0.5478,
+      "cusparse_wins_kernel": [
+        "cop20k_A",
+        "lp_osa_60",
+        "mc2depi",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "lp_osa_60",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_resident": [
+        "cop20k_A",
+        "lp_osa_60",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_per_call": [
+        "cop20k_A",
+        "lp_osa_60",
+        "scircuit",
+        "webbase-1M"
+      ],
+      "cusparse_wins_oneshot": [
+        "lp_osa_60",
+        "webbase-1M"
+      ]
+    },
+    {
+      "operation": "spmv",
+      "gpu": "v100s",
+      "suite_role": "tuning",
+      "precision": "fp32",
+      "width": 1,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 1.1204,
+      "geomean_kernel_other_custom_over_chosen": 0.8221,
+      "cusparse_wins_kernel": [
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "mac_econ_fwd500"
+      ],
+      "cusparse_wins_resident": [
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_per_call": [
+        "mac_econ_fwd500"
+      ],
+      "cusparse_wins_oneshot": []
+    },
+    {
+      "operation": "spmv",
+      "gpu": "v100s",
+      "suite_role": "tuning",
+      "precision": "fp64",
+      "width": 1,
+      "cases": 3,
+      "geomean_kernel_chosen_over_cusparse": 1.1534,
+      "geomean_kernel_other_custom_over_chosen": 0.8208,
+      "cusparse_wins_kernel": [
+        "mac_econ_fwd500"
+      ],
+      "cusparse_beats_every_custom_kernel": [
+        "mac_econ_fwd500"
+      ],
+      "cusparse_wins_resident": [
+        "mac_econ_fwd500"
+      ],
+      "cusparse_wins_per_call": [
+        "cant",
+        "mac_econ_fwd500",
+        "poisson512"
+      ],
+      "cusparse_wins_oneshot": []
+    }
+  ]
+}

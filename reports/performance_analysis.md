@@ -1,8 +1,8 @@
 # SpMV Performance Analysis Notes
 
-This document separates hypotheses from measurements. No Nsight report has been
-collected in the current working tree. Profiling on this Windows machine is
-pending because the CUDA toolkit and Nsight tools are not available here.
+This document separates hypotheses from measurements. SpMV kernels have not been
+profiled with Nsight Compute, so the SpMV statements below are not backed by
+hardware counters. Counters for the SpMM kernels are in [spmm.md](spmm.md).
 
 ## Hypotheses
 
@@ -43,6 +43,59 @@ baseline.
 
 Those rankings are specific to those inputs, that GPU, and that timing method.
 
+## Historical tables from commit `207ca26`
+
+The tables below use the median times in
+[results/spmv/rtx8000_207ca26/bcsstk14.csv](../results/spmv/rtx8000_207ca26/bcsstk14.csv)
+and
+[results/spmv/rtx8000_207ca26/poisson256.csv](../results/spmv/rtx8000_207ca26/poisson256.csv).
+They belong to commit `207ca26`. Kernel, resident, and per-call timings used
+10 warm-up iterations and 50 repeats. One-shot timing used 1 warm-up and 50
+repeats. The CPU column is the serial reference on an Intel Xeon Gold 6230.
+The GPU is a Quadro RTX 8000.
+
+Kernel speedup is the serial CPU reference median divided by the GPU
+`kernel_event` median. That ratio mixes a host CPU clock with CUDA-event
+kernel time.
+
+| Matrix | Precision | Implementation | Kernel median (ms) | Kernel speedup vs CPU reference |
+| --- | --- | --- | ---: | ---: |
+| BCSSTK14 | FP32 | CPU | 0.124862 | 1.00× |
+| BCSSTK14 | FP32 | thread-per-row | 0.016064 | 7.77× |
+| BCSSTK14 | FP32 | warp-per-row | 0.00624 | 20.01× |
+| BCSSTK14 | FP32 | cuSPARSE | 0.014336 | 8.71× |
+| BCSSTK14 | FP64 | CPU | 0.123698 | 1.00× |
+| BCSSTK14 | FP64 | thread-per-row | 0.0188 | 6.58× |
+| BCSSTK14 | FP64 | warp-per-row | 0.009824 | 12.59× |
+| BCSSTK14 | FP64 | cuSPARSE | 0.016432 | 7.53× |
+| Poisson n=256 | FP32 | CPU | 0.65247 | 1.00× |
+| Poisson n=256 | FP32 | thread-per-row | 0.008704 | 74.96× |
+| Poisson n=256 | FP32 | warp-per-row | 0.044208 | 14.76× |
+| Poisson n=256 | FP32 | cuSPARSE | 0.01848 | 35.31× |
+| Poisson n=256 | FP64 | CPU | 0.719818 | 1.00× |
+| Poisson n=256 | FP64 | thread-per-row | 0.01112 | 64.73× |
+| Poisson n=256 | FP64 | warp-per-row | 0.124928 | 5.76× |
+| Poisson n=256 | FP64 | cuSPARSE | 0.025408 | 28.33× |
+
+| Matrix | Precision | Implementation | Resident (ms) | Per-call (ms) | One-shot (ms) |
+| --- | --- | --- | ---: | ---: | ---: |
+| BCSSTK14 | FP64 | CPU reference | 0.123698 | 0.123698 | 0.123698 |
+| BCSSTK14 | FP64 | thread-per-row | 0.0213105 | 0.0377355 | 1.00835 |
+| BCSSTK14 | FP64 | warp-per-row | 0.0115695 | 0.0301235 | 1.0377 |
+| BCSSTK14 | FP64 | cuSPARSE | 0.0185505 | 0.034694 | 1.00525 |
+| Poisson n=256 | FP64 | CPU reference | 0.719818 | 0.719818 | 0.719818 |
+| Poisson n=256 | FP64 | thread-per-row | 0.013114 | 0.11374 | 2.04002 |
+| Poisson n=256 | FP64 | warp-per-row | 0.126882 | 0.228663 | 2.15472 |
+| Poisson n=256 | FP64 | cuSPARSE | 0.027771 | 0.130754 | 2.0729 |
+
+Clipper validation of commit `207ca26` reported 89 CPU checks, 60 GPU checks,
+and Compute Sanitizer memcheck with 0 errors. CUDA 12.9 is recorded from that
+validation report.
+
+Earlier RTX 8000 files remain in
+[bcsstk14_timed_v2.csv](../results/spmv/bcsstk14_timed_v2.csv) and
+[poisson256_timed_v2.csv](../results/spmv/poisson256_timed_v2.csv).
+
 ## Structural context for later measurements
 
 [data/matrices/characterization.json](../data/matrices/characterization.json)
@@ -61,14 +114,16 @@ NVL from commit `e2d9933`. Earlier jobs 864625, 864626, and 864627 used commit
 evaluation, adaptive regret, timing scopes, and the cases where setup
 dominates are in
 [cross_architecture_study.md](cross_architecture_study.md). Optional public
-matrices were not measured. A100 remains unmeasured.
+matrices were not measured in those jobs. Larger SuiteSparse matrices were
+measured later; see [suitesparse_study.md](suitesparse_study.md). A100 remains
+unmeasured.
 
 ## What a later profiler run should inspect
 
 If Nsight Compute is available, query the installed metric names first:
 
 ```bash
-bash scripts/profile_nsight.sh --mode metrics --output-dir results/spmv/nsight_metrics_check --poisson 32
+bash scripts/profile_nsight.sh --mode metrics --output-dir "$SCRATCH/nsight_metrics"
 ```
 
 Candidate quantities, if the installed version supports them, include kernel
@@ -77,7 +132,7 @@ reasons. Metric names differ across GPUs and Nsight versions. Do not assume a
 name is valid until `--query-metrics` lists it.
 
 Nsight Systems can show kernel launches, host API overhead, copies, and
-synchronization. That workflow is optional and also pending.
+synchronization. No Nsight Systems trace was collected.
 
 ## Timing-scope change
 

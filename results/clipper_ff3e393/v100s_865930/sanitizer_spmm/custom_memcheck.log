@@ -1,0 +1,9 @@
+========= COMPUTE-SANITIZER
+CUDA device: Tesla V100S-PCIE-32GB
+Backend group: custom
+[ RUN      ] gpu_spmm_and_dsl_fp32_custom
+[       OK ] gpu_spmm_and_dsl_fp32_custom
+[ RUN      ] gpu_spmm_and_dsl_fp64_custom
+[       OK ] gpu_spmm_and_dsl_fp64_custom
+GPU SpMM/DSL tests: 160 checks, 0 failures
+========= ERROR SUMMARY: 0 errors

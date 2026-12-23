@@ -1,5 +1,29 @@
 # Clipper validation for compiler, SpMM, and optional backends
 
+## Recorded results
+
+Jobs 865929 (H100 NVL), 865930 (Tesla V100S) and 865931 (Quadro RTX 8000) ran
+commit `ff3e3938a99217c21c064e238f04187a30fd51a5` from clean clones
+(`git_status=0`) with CUDA 12.9.
+
+| Check | H100 NVL | Tesla V100S | Quadro RTX 8000 |
+| --- | --- | --- | --- |
+| CPU SpMV tests | 141, 0 failures | 141, 0 failures | 141, 0 failures |
+| GPU SpMV tests | 198, 0 failures | 198, 0 failures | 198, 0 failures |
+| CPU SpMM tests | 124, 0 failures | 124, 0 failures | 124, 0 failures |
+| GPU SpMM/DSL tests | 956, 0 failures | 956, 0 failures | 956, 0 failures |
+| Custom kernels, memcheck and racecheck | clean | clean | clean |
+| cuSPARSE memcheck | 0 errors | 0 errors | 0 errors |
+| cuSPARSE racecheck, SpMM/DSL suite | 0 hazards | 5 errors | 5 errors, 1 warning |
+
+The cuSPARSE findings are described in
+[racecheck_investigation.md](racecheck_investigation.md). Logs, timing rows and
+metadata are in [results/clipper_ff3e393](../results/clipper_ff3e393). In these
+jobs the Nsight metric query wrongly reported every metric as missing. That was
+a script bug, fixed later (see
+[compiler_optimization.md](compiler_optimization.md)); no profile was collected
+at `ff3e393` by the job itself.
+
 These commands reuse the existing Clipper account, partition, and GPU GRES.
 Re-verify modules before submitting. Do not submit from a dirty worktree if
 the measurement must be labeled clean-source. Keep `BUILD_DIR`, `OUTPUT_DIR`,
@@ -81,14 +105,11 @@ bash scripts/profile_nsight.sh --mode metrics --output-dir "$SCRATCH/ncu_metrics
 # writes $SCRATCH/ncu_metrics/ncu_query_metrics.txt
 bash scripts/profile_nsight.sh --mode ncu --build-dir "$SCRATCH/build-h100" \
   --poisson 32 --impl cuda_warp_per_row --output-dir "$SCRATCH/ncu_spmv"
-# --mode ncu writes ncu_<impl>.ncu-rep and profile_smoke.csv
-ncu --import "$SCRATCH/ncu_spmv/ncu_cuda_warp_per_row.ncu-rep" --csv --page raw \
-  --print-metric-name name > "$SCRATCH/ncu_spmv/ncu_cuda_warp_per_row.csv"
+# --mode ncu writes ncu_<impl>.ncu-rep, ncu_<impl>.csv and profile_smoke.csv
 bash scripts/profile_nsight.sh --benchmark spmm --mode ncu \
   --build-dir "$SCRATCH/build-h100" --poisson 32 --width 32 --impl cuda_warp \
   --output-dir "$SCRATCH/ncu_spmm"
-ncu --import "$SCRATCH/ncu_spmm/ncu_cuda_warp.ncu-rep" --csv --page raw \
-  --print-metric-name name > "$SCRATCH/ncu_spmm/ncu_cuda_warp.csv"
+# writes $SCRATCH/ncu_spmm/ncu_cuda_warp.ncu-rep and ncu_cuda_warp.csv
 ```
 
 Use `CMAKE_CUDA_ARCHITECTURES=75` / `--arch 75` on RTX 8000 and `70` with CUDA

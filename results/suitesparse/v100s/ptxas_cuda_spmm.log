@@ -1,0 +1,52 @@
+nvcc warning : Support for offline compilation for architectures prior to '<compute/sm/lto>_75' will be removed in a future release (Use -Wno-deprecated-gpu-targets to suppress warning).
+ptxas info    : 0 bytes gmem
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi8EdEEvjjiiiPKiS3_PKT0_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi8EdEEvjjiiiPKiS3_PKT0_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 48 registers, used 0 barriers, 416 bytes cmem[0]
+ptxas info    : Compile time = 17.715 ms
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi4EdEEvjjiiiPKiS3_PKT0_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi4EdEEvjjiiiPKiS3_PKT0_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers, 416 bytes cmem[0]
+ptxas info    : Compile time = 13.748 ms
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi1EdEEvjjiiiPKiS3_PKT0_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi1EdEEvjjiiiPKiS3_PKT0_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers, 416 bytes cmem[0]
+ptxas info    : Compile time = 13.404 ms
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi8EfEEvjjiiiPKiS3_PKT0_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi8EfEEvjjiiiPKiS3_PKT0_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers, 416 bytes cmem[0], 16 bytes cmem[2]
+ptxas info    : Compile time = 14.613 ms
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi4EfEEvjjiiiPKiS3_PKT0_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi4EfEEvjjiiiPKiS3_PKT0_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers, 416 bytes cmem[0], 8 bytes cmem[2]
+ptxas info    : Compile time = 12.585 ms
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi1EfEEvjjiiiPKiS3_PKT0_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288625spmm_tiled_columns_kernelILi1EfEEvjjiiiPKiS3_PKT0_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers, 416 bytes cmem[0], 8 bytes cmem[2]
+ptxas info    : Compile time = 13.136 ms
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288624spmm_warp_per_row_kernelIdEEviiiiPKiS3_PKT_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288624spmm_warp_per_row_kernelIdEEviiiiPKiS3_PKT_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers, 408 bytes cmem[0]
+ptxas info    : Compile time = 9.817 ms
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288624spmm_warp_per_row_kernelIfEEviiiiPKiS3_PKT_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288624spmm_warp_per_row_kernelIfEEviiiiPKiS3_PKT_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers, 408 bytes cmem[0]
+ptxas info    : Compile time = 8.092 ms
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288626spmm_thread_per_row_kernelIdEEviiiiPKiS3_PKT_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288626spmm_thread_per_row_kernelIdEEviiiiPKiS3_PKT_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers, 408 bytes cmem[0]
+ptxas info    : Compile time = 14.007 ms
+ptxas info    : Compiling entry function '_ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288626spmm_thread_per_row_kernelIfEEviiiiPKiS3_PKT_S6_PS4_' for 'sm_70'
+ptxas info    : Function properties for _ZN6sparse52_GLOBAL__N__bb4aa790_12_cuda_spmm_cu_1a8e5755_55288626spmm_thread_per_row_kernelIfEEviiiiPKiS3_PKT_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 40 registers, used 0 barriers, 408 bytes cmem[0]
+ptxas info    : Compile time = 13.795 ms

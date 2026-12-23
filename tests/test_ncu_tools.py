@@ -145,3 +145,28 @@ def test_summary_does_not_turn_na_into_a_value(monkeypatch, tmp_path):
         encoding="utf-8",
     )
     assert summarize(monkeypatch, tmp_path, csv_path)["rows"][0]["dram__bytes.sum"] is None
+
+
+@pytest.mark.parametrize(
+    ("keep", "kernel_rows", "truncated"),
+    [(0, 0, 0), (1, 0, 0), (2, 0, 0), (3, 1, 0), (3.5, 2, 1)],
+    ids=["empty", "header", "units", "one-launch", "cut-row"],
+)
+def test_incomplete_exports_are_reported(monkeypatch, tmp_path, keep, kernel_rows, truncated):
+    lines = (DATA / "raw_page_gh100.csv").read_text(encoding="utf-8").splitlines()
+    lines = [line for line in lines if not line.startswith("==")]
+    text = "\n".join(lines[: int(keep)])
+    if keep != int(keep):
+        text += "\n" + ",".join(lines[int(keep)].split(",")[:3])
+    csv_path, output = tmp_path / "raw.csv", tmp_path / "summary.json"
+    csv_path.write_text(text, encoding="utf-8")
+    monkeypatch.setattr(
+        sys, "argv", ["summarize_ncu.py", "--csv", str(csv_path), "--output", str(output)]
+    )
+    code = summarize_ncu.main()
+    summary = json.loads(output.read_text(encoding="utf-8"))
+    complete = kernel_rows > 0 and truncated == 0
+    assert (code == 0) is complete
+    assert summary["complete"] is complete
+    assert len(summary["rows"]) == kernel_rows
+    assert summary["truncated_rows"] == truncated

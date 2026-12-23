@@ -72,6 +72,40 @@ cuSPARSE `csrmv_v3_kernel` races, with compact summaries of 14 hazards
 did not separate custom kernels from cuSPARSE. The split runs now provide
 that separation.
 
+## SpMM and DSL suite
+
+A second set of runs used `sparse_spmm_gpu_tests`, which exercises cuSPARSE SpMV
+on the DSL test matrices and cuSPARSE SpMM. These are different test cases from
+the table above. They do not replace those results, and the cuSPARSE-only SpMV
+suite was not rerun.
+
+| GPU | Job | Commit | Backend group | Errors | Warnings | Exit code |
+| --- | ---: | --- | --- | ---: | ---: | ---: |
+| H100 NVL | 865929 | `ff3e393` | custom | 0 | 0 | 0 |
+| Tesla V100S | 865930 | `ff3e393` | custom | 0 | 0 | 0 |
+| Quadro RTX 8000 | 865931 | `ff3e393` | custom | 0 | 0 | 0 |
+| H100 NVL | 865929 | `ff3e393` | cuSPARSE | 0 | 0 | 0 |
+| Tesla V100S | 865930 | `ff3e393` | cuSPARSE | 5 | 0 | 1 |
+| Quadro RTX 8000 | 865931 | `ff3e393` | cuSPARSE | 5 | 1 | 1 |
+
+The extended suite at commit `9f5c36e`, which adds the tiled SpMM kernels:
+
+| GPU | Job | Backend group | Checks | Memcheck errors | Racecheck errors | Racecheck warnings | Racecheck exit code |
+| --- | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| H100 NVL | 865948 | custom | 476 | 0 | 0 | 0 | 0 |
+| Tesla V100S | 865949 | custom | 476 | 0 | 0 | 0 | 0 |
+| Quadro RTX 8000 | 865950 | custom | 476 | 0 | 0 | 0 | 0 |
+| H100 NVL | 865948 | cuSPARSE | 824 | 0 | 0 | 0 | 0 |
+| Tesla V100S | 865949 | cuSPARSE | 824 | 0 | 5 | 0 | 1 |
+| Quadro RTX 8000 | 865950 | cuSPARSE | 824 | 0 | 5 | 1 | 1 |
+
+In both revisions every race report names `cusparse::csrmv_v3_kernel`, the
+library's SpMV kernel. The cuSPARSE numerical tests passed on all three GPUs. The
+H100 result means that no hazard was reported on these inputs. It does not clear
+the 3 warnings from job 864687. Raw logs are in
+`results/clipper_ff3e393/<gpu>_<job>/sanitizer_spmm/` and
+`results/suitesparse/<gpu>/sanitizer_spmm/`.
+
 ## Minimal cuSPARSE reproducer
 
 A smaller follow-up run can isolate the vendor path:
