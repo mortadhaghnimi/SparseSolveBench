@@ -1,0 +1,5 @@
+==PROF== Connected to process 1
+"ID","Kernel Name","Block Size","Grid Size","dram__bytes_read.sum","dram__bytes_write.sum","dram__throughput.avg.pct_of_peak_sustained_elapsed","gpu__time_duration.sum","l1tex__t_sector_hit_rate.pct","launch__block_size","launch__registers_per_thread","smsp__inst_executed.sum"
+"","","","","Gbyte","Mbyte","%","ms","%","","register/thread","inst"
+"0","void unnamed>::spmm_thread_per_row_kernel<double>(int, int, int, int, const int *, const int *, const T1 *, const T1 *, T1 *)","(256, 1, 1)","(1024, 1, 1)","1.958536","234.697984","51.581923","1.056992","50.406113","256","32","31842432.000000"
+"1","void unnamed>::spmm_thread_per_row_kernel<double>(int, int, int, int, const int *, const int *, const T1 *, const T1 *, T1 *)","(256, 1, 1)","(1024, 1, 1)","1.951460","234.435072","51.501891","1.055104","50.363635","256","32","31842432.000000"

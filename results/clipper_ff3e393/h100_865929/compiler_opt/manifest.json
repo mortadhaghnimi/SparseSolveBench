@@ -1,0 +1,468 @@
+{
+  "status": "completed",
+  "nvcc": "/usr/local/cuda-12.9/bin/nvcc",
+  "arch": "90",
+  "host_compiler": "/usr/bin/g++",
+  "gpu": {
+    "available": "true",
+    "name": "NVIDIA H100 NVL",
+    "compute_capability": "9.0",
+    "driver_version": "610.43.02"
+  },
+  "warmup": 5,
+  "repeats": 20,
+  "cases": [
+    {
+      "name": "host_nvcc_O3",
+      "role": "host",
+      "nvcc_flags": [
+        "-O3"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O3",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O3.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.225 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00521600014\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00598399993\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00591999991",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00521600014"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00598399993"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00591999991"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "host_nvcc_O2",
+      "role": "host",
+      "nvcc_flags": [
+        "-O2"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O2",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O2",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O2.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.271 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00524799991\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00604799995\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00588800013",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00524799991"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00604799995"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00588800013"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "host_nvcc_O0",
+      "role": "host",
+      "nvcc_flags": [
+        "-O0"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O0",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O0",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_nvcc_O0.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.103 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00521600014\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00598399993\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00595200015",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00521600014"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00598399993"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00595200015"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "host_xcompiler_O2",
+      "role": "host",
+      "nvcc_flags": [
+        "-O3"
+      ],
+      "host_flags": [
+        "-O2"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O2",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_xcompiler_O2",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/host_xcompiler_O2.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.252 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00521600014\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00595200015\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00595200015",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00521600014"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00595200015"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00595200015"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "device_ptxas_O3",
+      "role": "device",
+      "nvcc_flags": [
+        "-O3",
+        "-Xptxas=-O3"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "-Xptxas=-O3",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_ptxas_O3",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_ptxas_O3.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.207 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00543999998\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.0060800002\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00630400004",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00543999998"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.0060800002"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00630400004"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "device_ptxas_O0",
+      "role": "device",
+      "nvcc_flags": [
+        "-O3",
+        "-Xptxas=-O0"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "-Xptxas=-O0",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_ptxas_O0",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_ptxas_O0.ptxas.txt",
+      "ptxas_output": "ptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 29 registers, used 0 barriers\nptxas info    : Compile time = 4.453 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00742400018\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.0101760002\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.0100159999",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00742400018"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.0101760002"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.0100159999"
+        }
+      ],
+      "status": "ran"
+    },
+    {
+      "name": "device_maxrregcount_32",
+      "role": "device",
+      "nvcc_flags": [
+        "-O3",
+        "--maxrregcount=32"
+      ],
+      "host_flags": [
+        "-O3"
+      ],
+      "command": [
+        "/usr/local/cuda-12.9/bin/nvcc",
+        "-arch=sm_90",
+        "-O3",
+        "--maxrregcount=32",
+        "-Xptxas=-v",
+        "-Xcompiler",
+        "-O3",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/include",
+        "-I$HOME/ssb-clean-ff3e393/src-h100/cpp/cuda/src",
+        "-o",
+        "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_maxrregcount_32",
+        "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu"
+      ],
+      "compile_exit_code": 0,
+      "ptxas_log": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/device_maxrregcount_32.ptxas.txt",
+      "ptxas_output": "ptxas info    : Overriding maximum register limit 256 for '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' with  32 of maxrregcount option\nptxas info    : 0 bytes gmem\nptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'\nptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 32 registers, used 0 barriers\nptxas info    : Compile time = 13.225 ms\n",
+      "run_exit_code": 0,
+      "run_stdout": "case=smoke_3x3 nrows=3 nnz=5 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00528000016\ncase=poisson16 nrows=256 nnz=1216 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00604799995\ncase=poisson32 nrows=1024 nnz=4992 warmup=5 repeats=20 correctness=1 max_abs=0 kernel_event_median_ms=0.00595200015",
+      "run_stderr": "",
+      "measurements": [
+        {
+          "case": "smoke_3x3",
+          "nrows": "3",
+          "nnz": "5",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00528000016"
+        },
+        {
+          "case": "poisson16",
+          "nrows": "256",
+          "nnz": "1216",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00604799995"
+        },
+        {
+          "case": "poisson32",
+          "nrows": "1024",
+          "nnz": "4992",
+          "warmup": "5",
+          "repeats": "20",
+          "correctness": "1",
+          "max_abs": "0",
+          "kernel_event_median_ms": "0.00595200015"
+        }
+      ],
+      "status": "ran"
+    }
+  ],
+  "note": "Compiler-flag experiments are separate from SpMV schedule experiments. nvcc -O optimizes host code. Device optimization uses -Xptxas. Host-flag timing differences are not GPU kernel speedups.",
+  "probe": "$HOME/ssb-clean-ff3e393/src-h100/scripts/compiler_opt_probe.cu",
+  "measurements": [
+    "smoke_3x3",
+    "poisson16",
+    "poisson32"
+  ],
+  "nvcc_version": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2025 NVIDIA Corporation\nBuilt on Tue_May_27_02:21:03_PDT_2025\nCuda compilation tools, release 12.9, V12.9.86\nBuild cuda_12.9.r12.9/compiler.36037853_0",
+  "host_compiler_version": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "flag_query_exit_code": 0,
+  "unroll_token_in_nvcc_help": false,
+  "ptxas_summary": "$HOME/ssb-clean-ff3e393/out/h100_865929/compiler_opt/ptxas_summary.json"
+}

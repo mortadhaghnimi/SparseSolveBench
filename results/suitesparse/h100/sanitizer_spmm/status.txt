@@ -1,0 +1,4 @@
+custom_memcheck_exit=0
+custom_racecheck_exit=0
+cusparse_memcheck_exit=0
+cusparse_racecheck_exit=0

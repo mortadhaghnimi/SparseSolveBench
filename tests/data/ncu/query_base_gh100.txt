@@ -1,0 +1,23 @@
+Chip gh100
+------------------------------------------------------------------------------------- --------------- --------------- ----------------------------------------------------
+Metric Name                                                                           Metric Type     Metric Unit     Metric Description
+------------------------------------------------------------------------------------- --------------- --------------- ----------------------------------------------------
+FBSP.TriageCompute.dramc__throughput                                                  Throughput      %               DRAMC Throughput (TriageCompute Configuration)
+dram__bytes                                                                                 Counter         byte            # of bytes accessed in DRAM
+dram__bytes_read                                                                            Counter         byte            # of bytes read from DRAM
+dram__bytes_write                                                                           Counter         byte            # of bytes written to DRAM
+dram__throughput                                                                            Throughput      %               DRAM throughput
+gpu__time_active                                                                      Counter         ns              total duration in nanoseconds
+gpu__time_duration                                                                    Counter         ns              equals to gpu__time_duration_measured_user if collec
+                                                                                                                      equals to gpu__time_duration_measured_wallclock
+l1tex__t_requests_pipe_lsu_mem_global_op_ld                                 Counter                         # of requests sent to T-Stage for global loads
+l1tex__t_sector_hit_rate                                                    Ratio                           # of sector hits per sector
+l1tex__t_sectors_pipe_lsu_mem_global_op_ld                                  Counter         sector          # of sectors requested for global loads
+lts__t_sectors_op_read                                                      Counter         sector          # of LTS sectors for reads
+sm__throughput                                                                Throughput      %               SM throughput assuming ideal load balancing across SMSPs
+sm__warps_active                                                              Counter         warp            cumulative # of warps in flight
+sm__warps_active_realtime                                                     Counter         warp            cumulative # of warps in flight
+smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active          Ratio           inst            average # of warps resident per issue cycle, waiting for a sco
+                                                                                                            dependency on L1TEX (local, global, surface, tex) operation
+smsp__inst_executed                                                         Counter         inst            # of warp instructions executed
+smsp__thread_inst_executed_per_inst_executed                                              Ratio                           average # of active threads per instruction exec

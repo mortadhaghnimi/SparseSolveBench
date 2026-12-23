@@ -1,0 +1,128 @@
+{
+  "name": "suitesparse",
+  "notes": [
+    "Real matrices from data/matrices/suitesparse_manifest.json plus one synthetic Poisson tuning case.",
+    "A schedule or tile size is chosen from tuning rows only, then reported on heldout rows.",
+    "Every implementation in a case reads the same CSR arrays and the same dense input."
+  ],
+  "protocol": {
+    "warmup": 10,
+    "repeats": 50,
+    "precision": "both",
+    "impl": "all",
+    "cpu_threads": 8,
+    "independent_runs": 3,
+    "timing_scopes": [
+      "kernel_event",
+      "resident_wall",
+      "per_call_wall",
+      "oneshot_wall"
+    ]
+  },
+  "spmm_protocol": {
+    "warmup": 5,
+    "repeats": 10,
+    "precision": "both",
+    "widths": [
+      8,
+      32,
+      128
+    ],
+    "impl": [
+      "cpu_openmp",
+      "cuda_thread",
+      "cuda_warp",
+      "cuda_tiled1",
+      "cuda_tiled4",
+      "cuda_tiled8",
+      "cusparse"
+    ],
+    "cpu_threads": 8,
+    "independent_runs": 3
+  },
+  "tuning": [
+    {
+      "id": "poisson512",
+      "suite_role": "tuning",
+      "optional": false,
+      "args": [
+        "--poisson",
+        "512"
+      ]
+    },
+    {
+      "id": "cant",
+      "suite_role": "tuning",
+      "optional": false,
+      "args": [
+        "--matrix",
+        "data/matrices/cant.mtx"
+      ]
+    },
+    {
+      "id": "mac_econ_fwd500",
+      "suite_role": "tuning",
+      "optional": false,
+      "args": [
+        "--matrix",
+        "data/matrices/mac_econ_fwd500.mtx"
+      ]
+    }
+  ],
+  "heldout": [
+    {
+      "id": "pdb1HYS",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": [
+        "--matrix",
+        "data/matrices/pdb1HYS.mtx"
+      ]
+    },
+    {
+      "id": "cop20k_A",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": [
+        "--matrix",
+        "data/matrices/cop20k_A.mtx"
+      ]
+    },
+    {
+      "id": "webbase-1M",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": [
+        "--matrix",
+        "data/matrices/webbase-1M.mtx"
+      ]
+    },
+    {
+      "id": "mc2depi",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": [
+        "--matrix",
+        "data/matrices/mc2depi.mtx"
+      ]
+    },
+    {
+      "id": "scircuit",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": [
+        "--matrix",
+        "data/matrices/scircuit.mtx"
+      ]
+    },
+    {
+      "id": "lp_osa_60",
+      "suite_role": "heldout",
+      "optional": false,
+      "args": [
+        "--matrix",
+        "data/matrices/lp_osa_60.mtx"
+      ]
+    }
+  ]
+}

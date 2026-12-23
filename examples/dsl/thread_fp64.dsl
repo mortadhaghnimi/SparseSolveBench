@@ -1,0 +1,9 @@
+operation spmv
+scalar fp64
+index int32
+format csr
+schedule thread_per_row
+lanes_per_row 1
+reduction sequential
+block_size 256
+index_base 0

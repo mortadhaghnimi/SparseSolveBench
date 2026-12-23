@@ -1,0 +1,45 @@
+Chip gh100
+--------------------------------------------------------------------------- --------------- --------------- --------------------------------------------------------------
+Metric Name                                                                 Metric Type     Metric Unit     Metric Description
+--------------------------------------------------------------------------- --------------- --------------- --------------------------------------------------------------
+dram__bytes.max                                                             Counter         byte            # of bytes accessed in DRAM (This counter metric represents th
+                                                                                                            across all sub-unit instances)
+dram__bytes.sum                                                             Counter         byte            # of bytes accessed in DRAM (This counter metric represents th
+                                                                                                            across all sub-unit instances)
+dram__bytes.sum.per_second                                                  Counter         byte/s          # of bytes accessed in DRAM (This counter metric represents th
+                                                                                                            of the number of operations per second across all sub-unit ins
+dram__bytes_read.sum                                                        Counter         byte            # of bytes read from DRAM (This counter metric represents the
+                                                                                                            across all sub-unit instances)
+dram__bytes_write.sum                                                             Counter         byte            # of bytes written to DRAM (This counter metric represen
+                                                                                                                  across all sub-unit instances)
+dram__throughput.avg.pct_of_peak_sustained_elapsed                                Throughput      %               DRAM throughput (This throughput metric represents the p
+                                                                                                                  peak sustained rate achieved during elapsed cycles acros
+                                                                                                                  sub-unit instances)
+gpu__time_duration.sum                                                            Counter         ns              equals to gpu__time_duration_measured_user if collectabl
+                                                                                                                  equals to gpu__time_duration_measured_wallclock (This co
+                                                                                                                  represents the sum across all sub-unit instances)
+l1tex__t_requests_pipe_lsu_mem_global_op_ld.sum                                   Counter                         # of requests sent to T-Stage for global loads (This cou
+                                                                                                                  represents the sum across all sub-unit instances)
+l1tex__t_sector_hit_rate.pct                                                      Ratio           %               # of sector hits per sector (This ratio metric represent
+                                                                                                                  expressed as a percentage across all sub-unit instances)
+l1tex__t_sector_hit_rate.ratio                                                    Ratio                           # of sector hits per sector (This ratio metric represent
+                                                                                                                  expressed as a ratio across all sub-unit instances)
+l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum                                    Counter         sector          # of sectors requested for global loads (This counter me
+                                                                                                                  represents the sum across all sub-unit instances)
+lts__t_sectors_op_read.sum                                                  Counter         sector          # of LTS sectors for reads (This counter metric represents the
+                                                                                                            across all sub-unit instances)
+sm__throughput.avg.pct_of_peak_sustained_elapsed                            Throughput      %               SM throughput assuming ideal load balancing across SMSPs (This
+                                                                                                            throughput metric represents the percent of the peak sustained
+                                                                                                            achieved during elapsed cycles across all sub-unit instances)
+sm__warps_active.avg.pct_of_peak_sustained_active                           Counter         %               cumulative # of warps in flight (This counter metric represent
+                                                                                                            avg percent of the peak sustained rate achieved during unit ac
+                                                                                                            cycles across all sub-unit instances)
+smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio    Ratio           inst            average # of warps resident per issue cycle, waiting for a sco
+                                                                                                            dependency on L1TEX (local, global, surface, tex) operation (T
+                                                                                                            ratio metric represents the value expressed as a ratio across
+                                                                                                            sub-unit instances)
+smsp__inst_executed.sum                                                     Counter         inst            # of warp instructions executed (This counter metric represent
+                                                                                                            sum across all sub-unit instances)
+smsp__thread_inst_executed_per_inst_executed.ratio                          Ratio                           average # of active threads per instruction executed (This rat
+                                                                                                            metric represents the value expressed as a ratio across all su
+                                                                                                            instances)

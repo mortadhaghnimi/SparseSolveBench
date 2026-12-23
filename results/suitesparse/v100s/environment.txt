@@ -1,0 +1,40 @@
+timestamp_utc=2026-12-23T07:33:53Z
+job_id=865949
+node=g001
+git_commit=9f5c36e0ac50a51fda88bf8e463ad144e44da9cd
+git_status=0
+gpu_label=v100s
+cuda_architectures=70
+steps=tests sanitizer spmv spmm ptxas ncu
+cpu_threads=8
+Model name:                              Intel(R) Xeon(R) Gold 6226 CPU @ 2.70GHz
+Socket(s):                               2
+NUMA node(s):                            2
+name, compute_cap, driver_version, memory.total [MiB], ecc.mode.current, clocks.max.sm [MHz], clocks.max.memory [MHz]
+Tesla V100S-PCIE-32GB, 7.0, 575.57.08, 32768 MiB, Disabled, 1597 MHz, 1107 MHz
+Wed Dec 23 02:33:53 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 575.57.08              Driver Version: 575.57.08      CUDA Version: 12.9     |
+|-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  Tesla V100S-PCIE-32GB          On  |   00000000:D8:00.0 Off |                  Off |
+| N/A   30C    P0             25W /  250W |       0MiB /  32768MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+                                                                                         
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nvcc: NVIDIA (R) Cuda compiler driver
+Copyright (c) 2005-2025 NVIDIA Corporation
+Built on Tue_May_27_02:21:03_PDT_2025
+Cuda compilation tools, release 12.9, V12.9.86
+Build cuda_12.9.r12.9/compiler.36037853_0
+g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0

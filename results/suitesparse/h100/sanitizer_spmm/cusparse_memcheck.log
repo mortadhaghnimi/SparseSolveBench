@@ -1,0 +1,9 @@
+========= COMPUTE-SANITIZER
+CUDA device: NVIDIA H100 NVL
+Backend group: cusparse
+[ RUN      ] gpu_spmm_and_dsl_fp32_cusparse
+[       OK ] gpu_spmm_and_dsl_fp32_cusparse
+[ RUN      ] gpu_spmm_and_dsl_fp64_cusparse
+[       OK ] gpu_spmm_and_dsl_fp64_cusparse
+GPU SpMM/DSL tests: 824 checks, 0 failures
+========= ERROR SUMMARY: 0 errors

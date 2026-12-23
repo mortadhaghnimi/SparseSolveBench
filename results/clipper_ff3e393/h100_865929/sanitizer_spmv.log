@@ -1,0 +1,121 @@
+CUDA device: NVIDIA H100 NVL
+[ RUN      ] gpu_known_product_fp32
+[       OK ] gpu_known_product_fp32
+[ RUN      ] gpu_empty_rows_fp32
+[       OK ] gpu_empty_rows_fp32
+[ RUN      ] gpu_irregular_rows_fp32
+[       OK ] gpu_irregular_rows_fp32
+[ RUN      ] gpu_rectangular_fp32
+[       OK ] gpu_rectangular_fp32
+[ RUN      ] gpu_random_fp32
+[       OK ] gpu_random_fp32
+[ RUN      ] gpu_poisson_fp32
+[       OK ] gpu_poisson_fp32
+[ RUN      ] gpu_skewed_and_long_rows_fp32
+[       OK ] gpu_skewed_and_long_rows_fp32
+[ RUN      ] gpu_matrix_market_fp32
+[       OK ] gpu_matrix_market_fp32
+[ RUN      ] gpu_zero_nnz_fp32
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp32
+[ RUN      ] gpu_nondefault_stream_fp32
+[       OK ] gpu_nondefault_stream_fp32
+[ RUN      ] gpu_long_and_empty_fp32
+[       OK ] gpu_long_and_empty_fp32
+[ RUN      ] gpu_bcsstk14_fp32
+[       OK ] gpu_bcsstk14_fp32
+[ RUN      ] gpu_known_product_fp64
+[       OK ] gpu_known_product_fp64
+[ RUN      ] gpu_empty_rows_fp64
+[       OK ] gpu_empty_rows_fp64
+[ RUN      ] gpu_irregular_rows_fp64
+[       OK ] gpu_irregular_rows_fp64
+[ RUN      ] gpu_rectangular_fp64
+[       OK ] gpu_rectangular_fp64
+[ RUN      ] gpu_random_fp64
+[       OK ] gpu_random_fp64
+[ RUN      ] gpu_poisson_fp64
+[       OK ] gpu_poisson_fp64
+[ RUN      ] gpu_skewed_and_long_rows_fp64
+[       OK ] gpu_skewed_and_long_rows_fp64
+[ RUN      ] gpu_matrix_market_fp64
+[       OK ] gpu_matrix_market_fp64
+[ RUN      ] gpu_zero_nnz_fp64
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp64
+[ RUN      ] gpu_nondefault_stream_fp64
+[       OK ] gpu_nondefault_stream_fp64
+[ RUN      ] gpu_long_and_empty_fp64
+[       OK ] gpu_long_and_empty_fp64
+[ RUN      ] gpu_bcsstk14_fp64
+[       OK ] gpu_bcsstk14_fp64
+GPU tests: 198 checks, 0 failures
+$HOME/ssb-clean-ff3e393/out/h100_865929/sanitizer_spmv/custom_racecheck.log: hazards=0 errors=0 warnings=0 exitcode=0 cusparse=False custom=False
+wrote $HOME/ssb-clean-ff3e393/out/h100_865929/sanitizer_spmv/racecheck_summary.json
+Wrote sanitizer logs under $HOME/ssb-clean-ff3e393/out/h100_865929/sanitizer_spmv
+========= COMPUTE-SANITIZER
+CUDA device: NVIDIA H100 NVL
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix poisson2d_n32 precision=fp64 nrows=1024 ncols=1024 nnz=4992 mean_nnz_per_row=4.875 max_nnz_per_row=5
+cpu_reference               fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.0101115 resident_wall_median_ms=0.0101115 per_call_wall_median_ms=0.0101115 oneshot_wall_median_ms=0.0101115
+cpu_serial_compute          fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.004633 resident_wall_median_ms=0.004633 per_call_wall_median_ms=0.004633 oneshot_wall_median_ms=0.004633
+cpu_openmp_compute          fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.004697 resident_wall_median_ms=0.004697 per_call_wall_median_ms=0.004697 oneshot_wall_median_ms=0.004697
+cuda_thread_per_row         fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.095248 resident_wall_median_ms=0.124503 per_call_wall_median_ms=0.143996 oneshot_wall_median_ms=0.240402
+cuda_warp_per_row           fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.072272 resident_wall_median_ms=0.100472 per_call_wall_median_ms=0.123011 oneshot_wall_median_ms=0.204622
+cuda_short_rows             fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.079936 resident_wall_median_ms=0.104584 per_call_wall_median_ms=0.120228 oneshot_wall_median_ms=0.222361
+cuda_adaptive:cuda_short_rowsfp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.07488 resident_wall_median_ms=0.108439 per_call_wall_median_ms=0.121996 oneshot_wall_median_ms=0.221448
+cuda_generated_lpr8         fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.069824 resident_wall_median_ms=0.104837 per_call_wall_median_ms=0.122428 oneshot_wall_median_ms=0.216527
+cuda_generated_lpr16        fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.068544 resident_wall_median_ms=0.0979855 per_call_wall_median_ms=0.12137 oneshot_wall_median_ms=0.216845
+cusparse                    fp64     nrows=1024 ncols=1024 nnz=4992 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.217328 resident_wall_median_ms=0.276643 per_call_wall_median_ms=0.308159 oneshot_wall_median_ms=1.83955
+Wrote $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_smoke.csv and $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_smoke.csv.meta.json
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+CUDA device: NVIDIA H100 NVL
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix skewed_64x64_h4_s20261221 precision=fp64 nrows=64 ncols=64 nnz=368 mean_nnz_per_row=5.75 max_nnz_per_row=32
+cpu_reference               fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.000846 resident_wall_median_ms=0.000846 per_call_wall_median_ms=0.000846 oneshot_wall_median_ms=0.000846
+cpu_serial_compute          fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=4.44089e-16 kernel_event_median_ms=0.0004045 resident_wall_median_ms=0.0004045 per_call_wall_median_ms=0.0004045 oneshot_wall_median_ms=0.0004045
+cpu_openmp_compute          fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=4.44089e-16 kernel_event_median_ms=0.001955 resident_wall_median_ms=0.001955 per_call_wall_median_ms=0.001955 oneshot_wall_median_ms=0.001955
+cuda_thread_per_row         fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.204528 resident_wall_median_ms=0.232897 per_call_wall_median_ms=0.259139 oneshot_wall_median_ms=0.334429
+cuda_warp_per_row           fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.068512 resident_wall_median_ms=0.103774 per_call_wall_median_ms=0.118291 oneshot_wall_median_ms=0.190094
+cuda_short_rows             fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.085984 resident_wall_median_ms=0.115529 per_call_wall_median_ms=0.141182 oneshot_wall_median_ms=0.205224
+cuda_adaptive:cuda_thread_per_rowfp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.202864 resident_wall_median_ms=0.232853 per_call_wall_median_ms=0.25449 oneshot_wall_median_ms=0.325393
+cuda_generated_lpr8         fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.08192 resident_wall_median_ms=0.11045 per_call_wall_median_ms=0.133651 oneshot_wall_median_ms=0.20274
+cuda_generated_lpr16        fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.070384 resident_wall_median_ms=0.099188 per_call_wall_median_ms=0.121105 oneshot_wall_median_ms=0.190014
+cusparse                    fp64     nrows=64 ncols=64 nnz=368 device="NVIDIA H100 NVL" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.202832 resident_wall_median_ms=0.277405 per_call_wall_median_ms=0.29636 oneshot_wall_median_ms=1.75623
+Wrote $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_skewed.csv and $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_skewed.csv.meta.json
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+CUDA device: NVIDIA H100 NVL
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix longrows_32x64_nnz32_s20261221 precision=fp64 nrows=32 ncols=64 nnz=1024 mean_nnz_per_row=32 max_nnz_per_row=32
+cpu_reference               fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.0018815 resident_wall_median_ms=0.0018815 per_call_wall_median_ms=0.0018815 oneshot_wall_median_ms=0.0018815
+cpu_serial_compute          fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=1.77636e-15 kernel_event_median_ms=0.001019 resident_wall_median_ms=0.001019 per_call_wall_median_ms=0.001019 oneshot_wall_median_ms=0.001019
+cpu_openmp_compute          fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6238R CPU @ 2.20GHz" correctness=pass max_abs=1.77636e-15 kernel_event_median_ms=0.002431 resident_wall_median_ms=0.002431 per_call_wall_median_ms=0.002431 oneshot_wall_median_ms=0.002431
+cuda_thread_per_row         fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=1.33227e-15 kernel_event_median_ms=0.189648 resident_wall_median_ms=0.218801 per_call_wall_median_ms=0.23798 oneshot_wall_median_ms=0.313342
+cuda_warp_per_row           fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.068336 resident_wall_median_ms=0.101815 per_call_wall_median_ms=0.117781 oneshot_wall_median_ms=0.189414
+cuda_short_rows             fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.09 resident_wall_median_ms=0.118623 per_call_wall_median_ms=0.13792 oneshot_wall_median_ms=0.213278
+cuda_adaptive:cuda_warp_per_rowfp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.068528 resident_wall_median_ms=0.101548 per_call_wall_median_ms=0.120664 oneshot_wall_median_ms=0.193313
+cuda_generated_lpr8         fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.088272 resident_wall_median_ms=0.112764 per_call_wall_median_ms=0.129564 oneshot_wall_median_ms=0.204962
+cuda_generated_lpr16        fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.070864 resident_wall_median_ms=0.10437 per_call_wall_median_ms=0.120527 oneshot_wall_median_ms=0.193382
+cusparse                    fp64     nrows=32 ncols=64 nnz=1024 device="NVIDIA H100 NVL" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.188208 resident_wall_median_ms=0.260093 per_call_wall_median_ms=0.28369 oneshot_wall_median_ms=1.75338
+Wrote $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_longrows.csv and $HOME/ssb-clean-ff3e393/src-h100/results/spmv/sanitizer_longrows.csv.meta.json
+========= ERROR SUMMARY: 0 errors

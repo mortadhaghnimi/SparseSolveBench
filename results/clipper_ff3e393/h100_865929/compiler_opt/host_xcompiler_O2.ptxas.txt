@@ -1,0 +1,6 @@
+ptxas info    : 0 bytes gmem
+ptxas info    : Compiling entry function '_ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_' for 'sm_90'
+ptxas info    : Function properties for _ZN6sparse3dsl15dsl_spmv_threadIdEEviPKiS3_PKT_S6_PS4_
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 32 registers, used 0 barriers
+ptxas info    : Compile time = 13.252 ms

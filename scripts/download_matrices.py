@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Download SuiteSparse/NIST matrices listed in data/matrices/manifest.json.
+"""Download the matrices listed in a manifest and verify their SHA-256 checksums.
+
+manifest.json lists small NIST files (.mtx.gz). suitesparse_manifest.json lists
+larger SuiteSparse archives (.tar.gz); only the named .mtx member is extracted.
 
 Existing destination files are left untouched. The script never deletes user files.
 """
@@ -9,12 +12,14 @@ from __future__ import annotations
 import argparse
 import gzip
 import hashlib
+import io
 import json
 import sys
+import tarfile
 import urllib.request
 from pathlib import Path
 
-USER_AGENT = "SparseSolveBench/1.0 (research matrix download)"
+USER_AGENT = "matrix-downloader/1.0"
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -45,11 +50,43 @@ def download(url: str) -> bytes:
         raise RuntimeError(f"failed to download {url}: {exc}") from exc
 
 
-def prepare_matrix(entry: dict, dest_dir: Path, force: bool) -> Path:
+def fetch_archive(entry: dict, archive_dir: Path | None) -> bytes:
+    """Return the archive, using archive_dir as a cache when it is given."""
+    cached = archive_dir / entry["download_url"].rsplit("/", 1)[1] if archive_dir else None
+    if cached is not None and cached.is_file():
+        return cached.read_bytes()
+    payload = download(entry["download_url"])
+    if cached is not None:
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        tmp_path = cached.with_suffix(cached.suffix + ".tmp")
+        tmp_path.write_bytes(payload)
+        tmp_path.replace(cached)
+    return payload
+
+
+def unpack(entry: dict, payload: bytes) -> bytes:
+    url = entry["download_url"]
+    try:
+        if url.endswith(".tar.gz"):
+            with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
+                member = archive.extractfile(entry["archive_member"])
+                if member is None:
+                    raise RuntimeError(f"{entry['archive_member']} is not a regular file")
+                return member.read()
+        if url.endswith(".gz"):
+            return gzip.decompress(payload)
+    except (OSError, KeyError, tarfile.TarError) as exc:
+        raise RuntimeError(f"failed to unpack {entry['name']}: {exc}") from exc
+    raise RuntimeError("expected a .mtx.gz or .tar.gz download URL")
+
+
+def prepare_matrix(
+    entry: dict, dest_dir: Path, force: bool, archive_dir: Path | None = None
+) -> Path:
     dest_dir.mkdir(parents=True, exist_ok=True)
     mtx_path = dest_dir / entry["local_filename"]
     expected_mtx = entry.get("sha256_mtx")
-    expected_gz = entry.get("sha256_mtx_gz")
+    expected_archive = entry.get("sha256_archive") or entry.get("sha256_mtx_gz")
 
     if mtx_path.exists() and not force:
         if expected_mtx and sha256_file(mtx_path) != expected_mtx:
@@ -60,18 +97,10 @@ def prepare_matrix(entry: dict, dest_dir: Path, force: bool) -> Path:
         print(f"already present: {mtx_path}")
         return mtx_path
 
-    payload = download(entry["download_url"])
-    if expected_gz and sha256_bytes(payload) != expected_gz:
-        raise RuntimeError(f"SHA-256 mismatch for downloaded archive of {entry['name']}")
-
-    if entry["download_url"].endswith(".gz"):
-        try:
-            mtx_bytes = gzip.decompress(payload)
-        except OSError as exc:
-            raise RuntimeError(f"failed to decompress {entry['name']}: {exc}") from exc
-    else:
-        raise RuntimeError("this script currently expects a .mtx.gz download URL")
-
+    payload = fetch_archive(entry, archive_dir)
+    if expected_archive and sha256_bytes(payload) != expected_archive:
+        raise RuntimeError(f"SHA-256 mismatch for the archive of {entry['name']}")
+    mtx_bytes = unpack(entry, payload)
     if expected_mtx and sha256_bytes(mtx_bytes) != expected_mtx:
         raise RuntimeError(f"SHA-256 mismatch for decompressed {entry['name']}")
 
@@ -96,6 +125,11 @@ def main() -> int:
     )
     parser.add_argument("--name", action="append", help="Download only this matrix name")
     parser.add_argument(
+        "--archive-dir",
+        type=Path,
+        help="Keep archives here and reuse them, still verified, instead of downloading again",
+    )
+    parser.add_argument(
         "--force",
         action="store_true",
         help="Replace an existing destination file after checksum verification of the download",
@@ -113,7 +147,7 @@ def main() -> int:
 
     dest = Path(args.dest)
     for entry in selected:
-        prepare_matrix(entry, dest, args.force)
+        prepare_matrix(entry, dest, args.force, args.archive_dir)
     return 0
 
 

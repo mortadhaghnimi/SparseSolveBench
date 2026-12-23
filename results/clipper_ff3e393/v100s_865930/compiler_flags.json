@@ -1,0 +1,71 @@
+{
+  "nvcc": "/usr/local/cuda-12.9/bin/nvcc",
+  "host_compiler": "/usr/bin/g++",
+  "host_compiler_version": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "flags": [
+    {
+      "flag": "-O0",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-O1",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-O2",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-O3",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-O0",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-O1",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-O2",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-O3",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "--use_fast_math",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xptxas=-v",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xcompiler=-O2",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "-Xcompiler=-O3",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "--maxrregcount=32",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "--maxrregcount=64",
+      "mentioned_in_nvcc_help": true
+    },
+    {
+      "flag": "--extra-device-vectorization",
+      "mentioned_in_nvcc_help": true
+    }
+  ],
+  "unroll_token_in_nvcc_help": false,
+  "nvcc_version": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2025 NVIDIA Corporation\nBuilt on Tue_May_27_02:21:03_PDT_2025\nCuda compilation tools, release 12.9, V12.9.86\nBuild cuda_12.9.r12.9/compiler.36037853_0",
+  "status": "queried",
+  "note": "NVIDIA documents nvcc -O/--optimize as host-code optimization. Device optimization is controlled by ptxas, passed with -Xptxas. ptxas --opt-level/-O defaults to 3. -Xcompiler passes extra host compiler flags. --maxrregcount limits device registers. A missing unroll token means this study does not invent a dedicated unroll flag."
+}

@@ -189,19 +189,20 @@ def test_clipper_guide_lists_exact_one_gpu_sbatch_commands():
     assert "nested srun" in guide.lower() or "Do not start a nested" in guide
     assert "scripts/slurm_racecheck.sbatch" in guide
     assert "BACKEND_GROUP=all" in guide
-    for text in (guide, readme):
-        assert 'BUILD_DIR="$SCRATCH/build-rtx8000"' in text
-        assert 'OUTPUT_DIR="$SCRATCH/rtx8000"' in text
-        assert 'BUILD_DIR="$SCRATCH/build-h100"' in text
-        assert 'OUTPUT_DIR="$SCRATCH/h100"' in text
-        assert 'BUILD_DIR="$SCRATCH/build-v100s"' in text
-        assert 'OUTPUT_DIR="$SCRATCH/v100s"' in text
-        assert '--output="$SCRATCH/slurm-xarch-rtx8000-%j.out"' in text
-        assert '--output="$SCRATCH/slurm-xarch-h100-%j.out"' in text
-        assert '--output="$SCRATCH/slurm-xarch-v100s-%j.out"' in text
-        assert "20261222T053524Z_864625" in text
-        assert "20261222T053523Z_864626" in text
-        assert "20261222T053524Z_864627" in text
+    assert 'BUILD_DIR="$SCRATCH/build-rtx8000"' in guide
+    assert 'OUTPUT_DIR="$SCRATCH/rtx8000"' in guide
+    assert 'BUILD_DIR="$SCRATCH/build-h100"' in guide
+    assert 'OUTPUT_DIR="$SCRATCH/h100"' in guide
+    assert 'BUILD_DIR="$SCRATCH/build-v100s"' in guide
+    assert 'OUTPUT_DIR="$SCRATCH/v100s"' in guide
+    assert '--output="$SCRATCH/slurm-xarch-rtx8000-%j.out"' in guide
+    assert '--output="$SCRATCH/slurm-xarch-h100-%j.out"' in guide
+    assert '--output="$SCRATCH/slurm-xarch-v100s-%j.out"' in guide
+    assert "20261222T053524Z_864625" in guide
+    assert "20261222T053523Z_864626" in guide
+    assert "20261222T053524Z_864627" in guide
+    assert "reports/clipper_validation.md" in readme
+    assert "reports/benchmark_methodology.md" in readme
 
 
 HELDOUT_KERNEL_COLUMNS = [

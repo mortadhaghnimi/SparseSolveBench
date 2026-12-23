@@ -1,0 +1,13 @@
+implementation,precision,matrix,nrows,ncols,nnz,width,layout,seed,warmup,repeats,timing_scope,median_ms,min_ms,max_ms,stddev_ms,correctness_passed,git_commit,git_worktree,gpu,run_id
+cuda_thread,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,kernel_event,0.062464,0.061728,0.063008,0.000520628,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-thread
+cuda_thread,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,resident_wall,0.0628948,0.0628157,0.0640888,0.000539058,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-thread
+cuda_thread,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,per_call_wall,0.222583,0.206376,0.228135,0.00822411,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-thread
+cuda_thread,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,oneshot_wall,0.307076,0.29873,0.312996,0.00595008,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-thread
+cuda_warp,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,kernel_event,0.0232,0.022528,0.023392,0.000350104,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-warp
+cuda_warp,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,resident_wall,0.0237846,0.0236235,0.0243692,0.000307312,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-warp
+cuda_warp,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,per_call_wall,0.186692,0.171339,0.188178,0.0068991,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-warp
+cuda_warp,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,oneshot_wall,0.259795,0.258749,0.271502,0.00530811,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-warp
+cusparse,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,kernel_event,0.019744,0.0192,0.02048,0.000571359,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-cusparse
+cusparse,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,resident_wall,0.0198851,0.0194044,0.0209732,0.000589318,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-cusparse
+cusparse,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,per_call_wall,0.173416,0.16505,0.175479,0.00410174,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-cusparse
+cusparse,fp64,poisson,1024,1024,4992,32,row_major,20261221,2,5,oneshot_wall,0.342006,0.3268,0.358031,0.0114626,1,ff3e3938a99217c21c064e238f04187a30fd51a5,clean,Tesla V100S-PCIE-32GB,865930-cusparse

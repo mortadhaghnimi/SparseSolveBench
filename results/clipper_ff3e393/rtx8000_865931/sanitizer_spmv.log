@@ -1,0 +1,121 @@
+CUDA device: Quadro RTX 8000
+[ RUN      ] gpu_known_product_fp32
+[       OK ] gpu_known_product_fp32
+[ RUN      ] gpu_empty_rows_fp32
+[       OK ] gpu_empty_rows_fp32
+[ RUN      ] gpu_irregular_rows_fp32
+[       OK ] gpu_irregular_rows_fp32
+[ RUN      ] gpu_rectangular_fp32
+[       OK ] gpu_rectangular_fp32
+[ RUN      ] gpu_random_fp32
+[       OK ] gpu_random_fp32
+[ RUN      ] gpu_poisson_fp32
+[       OK ] gpu_poisson_fp32
+[ RUN      ] gpu_skewed_and_long_rows_fp32
+[       OK ] gpu_skewed_and_long_rows_fp32
+[ RUN      ] gpu_matrix_market_fp32
+[       OK ] gpu_matrix_market_fp32
+[ RUN      ] gpu_zero_nnz_fp32
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp32
+[ RUN      ] gpu_nondefault_stream_fp32
+[       OK ] gpu_nondefault_stream_fp32
+[ RUN      ] gpu_long_and_empty_fp32
+[       OK ] gpu_long_and_empty_fp32
+[ RUN      ] gpu_bcsstk14_fp32
+[       OK ] gpu_bcsstk14_fp32
+[ RUN      ] gpu_known_product_fp64
+[       OK ] gpu_known_product_fp64
+[ RUN      ] gpu_empty_rows_fp64
+[       OK ] gpu_empty_rows_fp64
+[ RUN      ] gpu_irregular_rows_fp64
+[       OK ] gpu_irregular_rows_fp64
+[ RUN      ] gpu_rectangular_fp64
+[       OK ] gpu_rectangular_fp64
+[ RUN      ] gpu_random_fp64
+[       OK ] gpu_random_fp64
+[ RUN      ] gpu_poisson_fp64
+[       OK ] gpu_poisson_fp64
+[ RUN      ] gpu_skewed_and_long_rows_fp64
+[       OK ] gpu_skewed_and_long_rows_fp64
+[ RUN      ] gpu_matrix_market_fp64
+[       OK ] gpu_matrix_market_fp64
+[ RUN      ] gpu_zero_nnz_fp64
+  executed device kernels for zero-nnz custom backends; cuSPARSE uses the documented empty-matrix zero fill
+[       OK ] gpu_zero_nnz_fp64
+[ RUN      ] gpu_nondefault_stream_fp64
+[       OK ] gpu_nondefault_stream_fp64
+[ RUN      ] gpu_long_and_empty_fp64
+[       OK ] gpu_long_and_empty_fp64
+[ RUN      ] gpu_bcsstk14_fp64
+[       OK ] gpu_bcsstk14_fp64
+GPU tests: 198 checks, 0 failures
+$HOME/ssb-clean-ff3e393/out/rtx8000_865931/sanitizer_spmv/custom_racecheck.log: hazards=0 errors=0 warnings=0 exitcode=0 cusparse=False custom=False
+wrote $HOME/ssb-clean-ff3e393/out/rtx8000_865931/sanitizer_spmv/racecheck_summary.json
+Wrote sanitizer logs under $HOME/ssb-clean-ff3e393/out/rtx8000_865931/sanitizer_spmv
+========= COMPUTE-SANITIZER
+CUDA device: Quadro RTX 8000
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix poisson2d_n32 precision=fp64 nrows=1024 ncols=1024 nnz=4992 mean_nnz_per_row=4.875 max_nnz_per_row=5
+cpu_reference               fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.0108195 resident_wall_median_ms=0.0108195 per_call_wall_median_ms=0.0108195 oneshot_wall_median_ms=0.0108195
+cpu_serial_compute          fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.004962 resident_wall_median_ms=0.004962 per_call_wall_median_ms=0.004962 oneshot_wall_median_ms=0.004962
+cpu_openmp_compute          fp64     nrows=1024 ncols=1024 nnz=4992 device="Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.0059195 resident_wall_median_ms=0.0059195 per_call_wall_median_ms=0.0059195 oneshot_wall_median_ms=0.0059195
+cuda_thread_per_row         fp64     nrows=1024 ncols=1024 nnz=4992 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.122864 resident_wall_median_ms=0.145741 per_call_wall_median_ms=0.167314 oneshot_wall_median_ms=0.248248
+cuda_warp_per_row           fp64     nrows=1024 ncols=1024 nnz=4992 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.160096 resident_wall_median_ms=0.184559 per_call_wall_median_ms=0.206789 oneshot_wall_median_ms=0.281365
+cuda_short_rows             fp64     nrows=1024 ncols=1024 nnz=4992 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.090352 resident_wall_median_ms=0.115302 per_call_wall_median_ms=0.135403 oneshot_wall_median_ms=0.207217
+cuda_adaptive:cuda_short_rowsfp64     nrows=1024 ncols=1024 nnz=4992 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.090112 resident_wall_median_ms=0.117295 per_call_wall_median_ms=0.135485 oneshot_wall_median_ms=0.205386
+cuda_generated_lpr8         fp64     nrows=1024 ncols=1024 nnz=4992 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.083472 resident_wall_median_ms=0.108436 per_call_wall_median_ms=0.134827 oneshot_wall_median_ms=0.19782
+cuda_generated_lpr16        fp64     nrows=1024 ncols=1024 nnz=4992 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.094704 resident_wall_median_ms=0.129278 per_call_wall_median_ms=0.143111 oneshot_wall_median_ms=0.213071
+cusparse                    fp64     nrows=1024 ncols=1024 nnz=4992 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.343312 resident_wall_median_ms=0.40345 per_call_wall_median_ms=0.433957 oneshot_wall_median_ms=1.27862
+Wrote $HOME/ssb-clean-ff3e393/src-rtx8000/results/spmv/sanitizer_smoke.csv and $HOME/ssb-clean-ff3e393/src-rtx8000/results/spmv/sanitizer_smoke.csv.meta.json
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+CUDA device: Quadro RTX 8000
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix skewed_64x64_h4_s20261221 precision=fp64 nrows=64 ncols=64 nnz=368 mean_nnz_per_row=5.75 max_nnz_per_row=32
+cpu_reference               fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.0009055 resident_wall_median_ms=0.0009055 per_call_wall_median_ms=0.0009055 oneshot_wall_median_ms=0.0009055
+cpu_serial_compute          fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz" correctness=pass max_abs=4.44089e-16 kernel_event_median_ms=0.00043 resident_wall_median_ms=0.00043 per_call_wall_median_ms=0.00043 oneshot_wall_median_ms=0.00043
+cpu_openmp_compute          fp64     nrows=64 ncols=64 nnz=368 device="Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz" correctness=pass max_abs=4.44089e-16 kernel_event_median_ms=0.0015565 resident_wall_median_ms=0.0015565 per_call_wall_median_ms=0.0015565 oneshot_wall_median_ms=0.0015565
+cuda_thread_per_row         fp64     nrows=64 ncols=64 nnz=368 device="Quadro RTX 8000" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.286272 resident_wall_median_ms=0.308164 per_call_wall_median_ms=0.333122 oneshot_wall_median_ms=0.379895
+cuda_warp_per_row           fp64     nrows=64 ncols=64 nnz=368 device="Quadro RTX 8000" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.07944 resident_wall_median_ms=0.109175 per_call_wall_median_ms=0.126817 oneshot_wall_median_ms=0.171888
+cuda_short_rows             fp64     nrows=64 ncols=64 nnz=368 device="Quadro RTX 8000" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.1064 resident_wall_median_ms=0.130386 per_call_wall_median_ms=0.151275 oneshot_wall_median_ms=0.204051
+cuda_adaptive:cuda_thread_per_rowfp64     nrows=64 ncols=64 nnz=368 device="Quadro RTX 8000" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.288048 resident_wall_median_ms=0.313682 per_call_wall_median_ms=0.335186 oneshot_wall_median_ms=0.38681
+cuda_generated_lpr8         fp64     nrows=64 ncols=64 nnz=368 device="Quadro RTX 8000" correctness=pass max_abs=3.33067e-16 kernel_event_median_ms=0.100048 resident_wall_median_ms=0.130919 per_call_wall_median_ms=0.147251 oneshot_wall_median_ms=0.198821
+cuda_generated_lpr16        fp64     nrows=64 ncols=64 nnz=368 device="Quadro RTX 8000" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.08192 resident_wall_median_ms=0.107187 per_call_wall_median_ms=0.125279 oneshot_wall_median_ms=0.177698
+cusparse                    fp64     nrows=64 ncols=64 nnz=368 device="Quadro RTX 8000" correctness=pass max_abs=2.22045e-16 kernel_event_median_ms=0.33944 resident_wall_median_ms=0.402675 per_call_wall_median_ms=0.42196 oneshot_wall_median_ms=1.28877
+Wrote $HOME/ssb-clean-ff3e393/src-rtx8000/results/spmv/sanitizer_skewed.csv and $HOME/ssb-clean-ff3e393/src-rtx8000/results/spmv/sanitizer_skewed.csv.meta.json
+========= ERROR SUMMARY: 0 errors
+========= COMPUTE-SANITIZER
+CUDA device: Quadro RTX 8000
+OpenMP: enabled threads=4
+Timing labels:
+  kernel_event : CUDA events around SpMV only; matrix and vectors resident
+  resident_wall: host clock around repeated resident SpMV, including sync
+  per_call_wall: host clock around H2D(x) + SpMV + D2H(y); matrix resident
+  oneshot_wall : host clock around upload + optional cuSPARSE setup + per-call work
+  CPU rows repeat the host compute time in every timing column
+Matrix longrows_32x64_nnz32_s20261221 precision=fp64 nrows=32 ncols=64 nnz=1024 mean_nnz_per_row=32 max_nnz_per_row=32
+cpu_reference               fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz" correctness=pass max_abs=0 kernel_event_median_ms=0.0019965 resident_wall_median_ms=0.0019965 per_call_wall_median_ms=0.0019965 oneshot_wall_median_ms=0.0019965
+cpu_serial_compute          fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz" correctness=pass max_abs=1.77636e-15 kernel_event_median_ms=0.001114 resident_wall_median_ms=0.001114 per_call_wall_median_ms=0.001114 oneshot_wall_median_ms=0.001114
+cpu_openmp_compute          fp64     nrows=32 ncols=64 nnz=1024 device="Intel(R) Xeon(R) Gold 6230 CPU @ 2.10GHz" correctness=pass max_abs=1.77636e-15 kernel_event_median_ms=0.0027825 resident_wall_median_ms=0.0027825 per_call_wall_median_ms=0.0027825 oneshot_wall_median_ms=0.0027825
+cuda_thread_per_row         fp64     nrows=32 ncols=64 nnz=1024 device="Quadro RTX 8000" correctness=pass max_abs=1.33227e-15 kernel_event_median_ms=0.272672 resident_wall_median_ms=0.289523 per_call_wall_median_ms=0.307726 oneshot_wall_median_ms=0.363146
+cuda_warp_per_row           fp64     nrows=32 ncols=64 nnz=1024 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.080976 resident_wall_median_ms=0.104785 per_call_wall_median_ms=0.126416 oneshot_wall_median_ms=0.184337
+cuda_short_rows             fp64     nrows=32 ncols=64 nnz=1024 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.117824 resident_wall_median_ms=0.136804 per_call_wall_median_ms=0.158795 oneshot_wall_median_ms=0.213752
+cuda_adaptive:cuda_warp_per_rowfp64     nrows=32 ncols=64 nnz=1024 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.081024 resident_wall_median_ms=0.103129 per_call_wall_median_ms=0.126454 oneshot_wall_median_ms=0.171505
+cuda_generated_lpr8         fp64     nrows=32 ncols=64 nnz=1024 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.108912 resident_wall_median_ms=0.124205 per_call_wall_median_ms=0.149977 oneshot_wall_median_ms=0.194992
+cuda_generated_lpr16        fp64     nrows=32 ncols=64 nnz=1024 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.084416 resident_wall_median_ms=0.109063 per_call_wall_median_ms=0.13367 oneshot_wall_median_ms=0.187287
+cusparse                    fp64     nrows=32 ncols=64 nnz=1024 device="Quadro RTX 8000" correctness=pass max_abs=8.88178e-16 kernel_event_median_ms=0.27576 resident_wall_median_ms=0.335101 per_call_wall_median_ms=0.362994 oneshot_wall_median_ms=1.2231
+Wrote $HOME/ssb-clean-ff3e393/src-rtx8000/results/spmv/sanitizer_longrows.csv and $HOME/ssb-clean-ff3e393/src-rtx8000/results/spmv/sanitizer_longrows.csv.meta.json
+========= ERROR SUMMARY: 0 errors

@@ -1,0 +1,19 @@
+{
+  "note": "Counts come from the raw Compute Sanitizer logs. Hazards are not suppressed, original exit codes are preserved, and cuSPARSE warnings are not treated as false positives.",
+  "reports": [
+    {
+      "log": "$HOME/ssb-clean-ff3e393/out/rtx8000_865931/sanitizer_spmv/custom_racecheck.log",
+      "exitcode_file": "$HOME/ssb-clean-ff3e393/out/rtx8000_865931/sanitizer_spmv/custom_racecheck.exitcode",
+      "exitcode": 0,
+      "summary_found": true,
+      "summary_line": "RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)",
+      "hazards_displayed": 0,
+      "errors": 0,
+      "warnings": 0,
+      "kernels_mentioned": [],
+      "race_report_lines": 0,
+      "mentions_cusparse": false,
+      "mentions_custom_kernel": false
+    }
+  ]
+}

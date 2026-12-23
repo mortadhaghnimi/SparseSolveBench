@@ -1,0 +1,9 @@
+========= COMPUTE-SANITIZER
+CUDA device: Quadro RTX 8000
+Backend group: custom
+[ RUN      ] gpu_spmm_and_dsl_fp32_custom
+[       OK ] gpu_spmm_and_dsl_fp32_custom
+[ RUN      ] gpu_spmm_and_dsl_fp64_custom
+[       OK ] gpu_spmm_and_dsl_fp64_custom
+GPU SpMM/DSL tests: 476 checks, 0 failures
+========= RACECHECK SUMMARY: 0 hazards displayed (0 errors, 0 warnings)
