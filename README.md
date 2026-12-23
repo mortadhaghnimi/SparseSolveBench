@@ -246,6 +246,7 @@ and `--mode ncu` writes `ncu_<impl>.ncu-rep` and a CSV.
 | Earlier SpMV study on synthetic matrices (commit `e2d9933`) | [cross_architecture_study.md](reports/cross_architecture_study.md) |
 | Cluster commands and recorded jobs | [clipper_validation.md](reports/clipper_validation.md), [compiler_extensions_clipper.md](reports/compiler_extensions_clipper.md) |
 | Python study of CG and GMRES on 2D PDE systems | [technical_report.md](reports/technical_report.md) |
+| Multigrid and Newton-Krylov on a nonlinear PDE | [nonlinear_multigrid.md](reports/nonlinear_multigrid.md) |
 | Matrix sources, checksums and citation | [data/matrices](data/matrices/README.md), [manifest.json](data/matrices/manifest.json), [suitesparse_manifest.json](data/matrices/suitesparse_manifest.json) |
 
 ## References
